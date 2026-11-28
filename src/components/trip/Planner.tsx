@@ -144,6 +144,7 @@ export function Planner({
   postsOpen = false,
 }: Props) {
   const searchParams = useSearchParams();
+  const t = useT();
   const [initial] = useState(() => {
     const fromUrl = parseTripUrl(new URLSearchParams(searchParams.toString()));
     // A saved trip opens as saved, unless the URL already holds the planner's state (a reload).
@@ -815,7 +816,7 @@ export function Planner({
               onChange={(e) => setPlacePicked(openPlace, e.target.checked)}
               className="accent-brand h-5 w-5 md:h-4 md:w-4"
             />
-            Tick for Google Maps
+            {t("planner.tickForMaps")}
           </label>
         </>
       }
@@ -836,13 +837,13 @@ export function Planner({
     <>
       <section aria-label="Routes" aria-live="polite" aria-busy={routeState.status === "loading"}>
         {routeState.status === "idle" && (
-          <p className="text-sm text-stone-600 dark:text-stone-400">
-            Choose a start and destination to see routes.
-          </p>
+          <p className="text-sm text-stone-600 dark:text-stone-400">{t("planner.chooseStops")}</p>
         )}
         {routeState.status === "loading" && (
           <div className="flex flex-col gap-2">
-            <p className="text-sm text-stone-600 dark:text-stone-400">Finding routes…</p>
+            <p className="text-sm text-stone-600 dark:text-stone-400">
+              {t("planner.findingRoutes")}
+            </p>
             <div aria-hidden className="shimmer h-24 rounded-2xl" />
             <div aria-hidden className="shimmer h-16 rounded-2xl opacity-70" />
           </div>
@@ -854,10 +855,13 @@ export function Planner({
           <>
             <div className="mb-2.5 flex items-baseline justify-between gap-2">
               <h2 className="font-display text-xl font-bold tracking-tight">
-                {routes.length === 1 ? "1 way" : `${routes.length} ways`} to {destination}
+                {routes.length === 1
+                  ? t("planner.oneWayTo", { to: destination })
+                  : t("planner.waysTo", { n: routes.length, to: destination })}
               </h2>
               <span className="text-xs whitespace-nowrap text-stone-600 dark:text-stone-400">
-                {vehicle === "bike" ? "Bike" : "Car"} · within {corridorKm} km
+                {vehicle === "bike" ? t("trip.bike") : t("trip.car")} ·{" "}
+                {t("planner.withinKm", { n: corridorKm })}
               </span>
             </div>
             <RouteCards
@@ -1050,11 +1054,10 @@ export function Planner({
             }
             className="inline-flex min-h-11 items-center self-start rounded-full border border-stone-300 px-3 text-sm font-bold hover:border-stone-500 md:min-h-9 dark:border-stone-600"
           >
-            Ride together
+            {t("planner.rideTogether")}
           </button>
           <p className="text-xs text-stone-600 dark:text-stone-400">
-            A link for the group to see each other on this route while riding, and one for family to
-            follow. Positions are shared only after a tap, and never stored.
+            {t("planner.rideTogetherHelp")}
           </p>
         </section>
       )}
@@ -1066,7 +1069,7 @@ export function Planner({
       <section aria-labelledby="places-heading" className="flex flex-col gap-3">
         <div className="flex items-baseline justify-between gap-2">
           <h2 id="places-heading" className="font-display text-xl font-bold tracking-tight">
-            Along the road
+            {t("planner.alongTheRoad")}
           </h2>
           <span className="tabular font-mono text-xs text-stone-600 dark:text-stone-400">
             0 – {Math.round(selectedRoute.distanceKm)} km
@@ -1106,7 +1109,9 @@ export function Planner({
         )}
         {placesState.status === "loading" && !refreshing && (
           <div className="flex flex-col gap-2">
-            <p className="text-sm text-stone-600 dark:text-stone-400">Finding places…</p>
+            <p className="text-sm text-stone-600 dark:text-stone-400">
+              {t("planner.findingPlaces")}
+            </p>
             {[0, 1, 2].map((i) => (
               <div
                 key={i}
@@ -1176,14 +1181,14 @@ export function Planner({
                   </p>
                 )}
                 <p className="text-xs text-stone-600 dark:text-stone-400">
-                  Detours are straight-line distances from the route; the road may be longer.
+                  {t("planner.detourNote")}
                 </p>
               </>
             ) : (
               <p className="text-sm text-stone-600 dark:text-stone-400">
                 {allPlaces.length === 0
-                  ? `No places within ${corridorKm} km of this route yet. Try a wider corridor.`
-                  : "No places match these filters."}
+                  ? t("planner.noPlaces", { n: corridorKm })
+                  : t("planner.noFilterMatch")}
               </p>
             )}
           </div>
@@ -1228,7 +1233,7 @@ export function Planner({
             className="flex scroll-mt-16 flex-col gap-3"
           >
             {routeCards}
-            <NextStep to="step-stops" label="Pick your stops" />
+            <NextStep to="step-stops" label={t("planner.nextStops")} />
           </section>
           <section
             id="step-stops"
@@ -1236,7 +1241,7 @@ export function Planner({
             className="flex scroll-mt-16 flex-col gap-3"
           >
             {placesPanel}
-            <NextStep to="step-check" label="Check the ride" />
+            <NextStep to="step-check" label={t("planner.nextCheck")} />
           </section>
           <section
             id="step-check"
@@ -1245,10 +1250,12 @@ export function Planner({
           >
             {rideCheck}
             {routeExtras}
-            <NextStep to="step-ride" label="Get ready to ride" />
+            <NextStep to="step-ride" label={t("planner.nextRide")} />
           </section>
           <section id="step-ride" aria-label="4. Ride" className="flex scroll-mt-16 flex-col gap-5">
-            <h2 className="font-display text-xl font-bold tracking-tight">Ready to ride</h2>
+            <h2 className="font-display text-xl font-bold tracking-tight">
+              {t("planner.readyToRide")}
+            </h2>
             {saveBar}
             {rideActions}
           </section>
@@ -1353,13 +1360,12 @@ export function Planner({
             )}
             {shared.status !== "idle" && (
               <p role="status" className="mt-1 text-sm text-stone-600 dark:text-stone-400">
-                {shared.status === "busy" ? "Opening what you shared…" : shared.message}
+                {shared.status === "busy" ? t("planner.openingShared") : shared.message}
               </p>
             )}
             {gpxExpired && (
               <p role="status" className="mt-1 text-sm text-stone-600 dark:text-stone-400">
-                That opened ride has expired (rides are kept for 7 days), so this is the route
-                between its ends. Open the file again to see the ride itself.
+                {t("planner.rideExpired")}
               </p>
             )}
           </div>
@@ -1539,13 +1545,14 @@ function StepBar() {
 
 /** The way on at the end of a step. */
 function NextStep({ to, label }: { to: string; label: string }) {
+  const t = useT();
   return (
     <button
       type="button"
       onClick={() => jumpTo(to)}
       className="text-brand-dark inline-flex min-h-11 items-center gap-1 self-end rounded-full px-3 text-sm font-bold hover:underline dark:text-teal-300"
     >
-      Next: {label} <span aria-hidden>→</span>
+      {t("planner.next", { step: label })} <span aria-hidden>→</span>
     </button>
   );
 }
