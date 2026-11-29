@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/i18n/LangProvider";
 import { useState } from "react";
 import { CrosshairIcon } from "@/components/geo/CrosshairIcon";
 import type { LocateState } from "@/components/geo/useLocate";
@@ -27,6 +28,7 @@ interface Props {
  * spot tapped on the map. Once chosen it folds to one line with "Change".
  */
 export function OriginBar(props: Props) {
+  const t = useT();
   const [text, setText] = useState("");
   const locating = props.locate.status === "locating";
 
@@ -44,7 +46,7 @@ export function OriginBar(props: Props) {
           onClick={props.onChange}
           className="text-brand-dark inline-flex min-h-11 shrink-0 items-center rounded-xl px-2 text-sm font-bold hover:underline dark:text-teal-300"
         >
-          Change
+          {t("near.change")}
         </button>
       </div>
     );
@@ -53,15 +55,13 @@ export function OriginBar(props: Props) {
   if (props.picking) {
     return (
       <div className="bg-brand-tint flex items-center justify-between gap-3 rounded-xl px-3 py-2 dark:bg-teal-950/60">
-        <p className="text-brand-dark text-sm font-bold dark:text-teal-200">
-          Tap the map to search around that spot.
-        </p>
+        <p className="text-brand-dark text-sm font-bold dark:text-teal-200">{t("near.tapMap")}</p>
         <button
           type="button"
           onClick={props.onCancelPicking}
           className="inline-flex min-h-11 shrink-0 items-center rounded-xl px-2 text-sm font-bold text-stone-700 hover:underline dark:text-stone-300"
         >
-          Cancel
+          {t("near.cancel")}
         </button>
       </div>
     );
@@ -83,7 +83,7 @@ export function OriginBar(props: Props) {
         ) : (
           <CrosshairIcon />
         )}
-        {locating ? "Finding you…" : "Use my location"}
+        {locating ? t("sos.finding") : t("trip.useLocation")}
       </button>
       {props.locate.status === "error" && (
         <p role="status" className="text-ghat-dark text-sm dark:text-orange-300">
@@ -96,8 +96,8 @@ export function OriginBar(props: Props) {
         <span className="h-px flex-1 bg-stone-200 dark:bg-stone-700" />
       </div>
       <StopInput
-        label="Search around a place"
-        placeholder="Type a town or place"
+        label={t("near.searchAround")}
+        placeholder={t("near.typePlace")}
         value={text}
         resolved={false}
         near={props.near}
@@ -127,7 +127,7 @@ export function OriginBar(props: Props) {
             <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" />
             <circle cx="12" cy="9.5" r="2.5" />
           </svg>
-          Pick a spot on the map
+          {t("near.pickOnMap")}
         </button>
         {props.originName && (
           <button
@@ -135,7 +135,7 @@ export function OriginBar(props: Props) {
             onClick={props.onCancelChange}
             className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-stone-600 hover:underline dark:text-stone-400"
           >
-            Cancel
+            {t("near.cancel")}
           </button>
         )}
       </div>

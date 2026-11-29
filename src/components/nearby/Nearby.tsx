@@ -1,5 +1,7 @@
 "use client";
 
+import { useT } from "@/components/i18n/LangProvider";
+import type { MessageKey } from "@/lib/i18n";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -41,11 +43,11 @@ import { useNearbyPlaces } from "./useNearbyPlaces";
 /** Height of the header floating over the map on phones, kept clear when framing. */
 const FLOATING_HEADER_PX = 72;
 
-const WITHIN_WORDS: Record<ReachMinutes, string> = {
-  30: "30 min",
-  60: "an hour",
-  120: "2 hours",
-  240: "half a day",
+const WITHIN_WORDS: Record<ReachMinutes, MessageKey> = {
+  30: "near.min30",
+  60: "near.hour",
+  120: "near.hours2",
+  240: "near.halfDay",
 };
 
 /** How the point searched around was chosen: it decides its name and its marker. */
@@ -62,6 +64,7 @@ const savedTime = new Intl.DateTimeFormat(undefined, {
 });
 
 export function Nearby() {
+  const t = useT();
   const searchParams = useSearchParams();
   const [initial] = useState(() => parseNearbyUrl(new URLSearchParams(searchParams.toString())));
   const [origin, setOrigin] = useState<NearbyOrigin | null>(initial.at);
@@ -120,7 +123,8 @@ export function Nearby() {
   }, [all, top, categories, showAll]);
 
   const originName =
-    origin?.label ?? (origin ? (source === "gps" ? "Your location" : "Pinned spot") : null);
+    origin?.label ??
+    (origin ? (source === "gps" ? t("near.yourLocation") : t("near.pinnedSpot")) : null);
 
   // "Ride there" from the rider's position names it by the nearest town (G10), so the trip reads
   // right when it is shared.
@@ -220,7 +224,7 @@ export function Nearby() {
             )}
             className="bg-brand hover:bg-brand-dark inline-flex min-h-12 items-center gap-2 rounded-xl px-5 font-bold text-white shadow-sm active:scale-[0.97] md:min-h-11"
           >
-            {vehicle === "bike" ? "Ride there" : "Drive there"}
+            {vehicle === "bike" ? t("near.rideThere") : t("near.driveThere")}
             <svg
               aria-hidden
               width="18"
@@ -249,7 +253,9 @@ export function Nearby() {
     >
       <div className="flex items-baseline justify-between gap-2">
         <h2 id="nearby-heading" className="font-display text-xl font-bold tracking-tight">
-          Within {WITHIN_WORDS[within]} by {vehicle}
+          {t(vehicle === "bike" ? "near.withinBike" : "near.withinCar", {
+            time: t(WITHIN_WORDS[within]),
+          })}
         </h2>
         {nearby.status === "ok" && (
           <span className="tabular font-mono text-xs text-stone-600 dark:text-stone-400">
@@ -261,8 +267,8 @@ export function Nearby() {
       {nearby.status === "ok" && origin?.label && (
         <div className="-mt-2 flex flex-wrap items-center gap-x-3">
           <ShareButtons
-            title={`Near ${origin.label}`}
-            text={`Places within ${WITHIN_WORDS[within]} of ${origin.label} by ${vehicle}`}
+            title={t("near.shareTitle", { place: origin.label })}
+            text={`${t(vehicle === "bike" ? "near.withinBike" : "near.withinCar", { time: t(WITHIN_WORDS[within]) })}: ${origin.label}`}
             linkClassName="text-brand-dark inline-flex min-h-11 items-center text-sm font-bold hover:underline md:min-h-0 dark:text-teal-300"
           />
         </div>
@@ -288,8 +294,7 @@ export function Nearby() {
               role="status"
               className="bg-marigold-tint rounded-xl px-3 py-2 text-sm text-stone-800 dark:bg-amber-950 dark:text-amber-100"
             >
-              No connection: these are the places from your last search, kept on this phone (
-              {savedTime.format(new Date(nearby.savedAt))}). Distances are from where you were then.
+              {t("near.offline", { time: savedTime.format(new Date(nearby.savedAt)) })}
             </p>
           )}
           {roadTimes === "straight" && (
@@ -297,8 +302,7 @@ export function Nearby() {
               role="status"
               className="bg-marigold-tint rounded-xl px-3 py-2 text-sm text-stone-800 dark:bg-amber-950 dark:text-amber-100"
             >
-              Road times are unavailable right now, so these are straight-line distances. The road
-              will be longer.
+              {t("near.straight")}
             </p>
           )}
           {all.length > 0 && (
@@ -336,18 +340,16 @@ export function Nearby() {
                 </button>
               )}
               <p className="text-xs text-stone-600 dark:text-stone-400">
-                {roadTimes === "osrm"
-                  ? "Times are for the road there, without stops; allow extra on ghat roads."
-                  : "Distances are in a straight line from the point searched around."}
+                {roadTimes === "osrm" ? t("near.timesNote") : t("near.straightNote")}
               </p>
             </>
           ) : (
             <p className="text-sm text-stone-600 dark:text-stone-400">
               {all.length === 0
                 ? within < 240
-                  ? `Nothing well-known within ${WITHIN_WORDS[within]} yet. Try a longer time.`
-                  : "Nothing well-known within half a day yet."
-                : "No places match these filters."}
+                  ? t("near.nothingWithin", { time: t(WITHIN_WORDS[within]) })
+                  : t("near.nothingHalfDay")
+                : t("planner.noFilterMatch")}
             </p>
           )}
         </>
@@ -417,10 +419,7 @@ export function Nearby() {
       )}
       {!choosing && !picking && results}
       {!origin && !picking && (
-        <p className="text-sm text-stone-600 dark:text-stone-400">
-          Temples, forts, viewpoints, waterfalls and lakes you can reach from here, by road time.
-          Your location is only used for this search; it is never stored.
-        </p>
+        <p className="text-sm text-stone-600 dark:text-stone-400">{t("near.intro")}</p>
       )}
     </div>
   );
@@ -459,11 +458,11 @@ export function Nearby() {
             </Link>
             <div className="min-w-0">
               <h1 className="font-display text-xl leading-none font-extrabold tracking-tight md:text-3xl">
-                Near me
+                {t("near.title")}
               </h1>
               {!floatingHeader && (
                 <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">
-                  Well-known places within reach, by road time.
+                  {t("near.subtitle")}
                 </p>
               )}
             </div>
@@ -505,7 +504,7 @@ export function Nearby() {
       {riding && <RideMode month={month} onStop={stopRiding} />}
 
       {!isDesktop && (
-        <BottomSheet label="Places near you" snap={sheetSnap} onSnapChange={setSheetSnap}>
+        <BottomSheet label={t("near.sheet")} snap={sheetSnap} onSnapChange={setSheetSnap}>
           {panel}
         </BottomSheet>
       )}

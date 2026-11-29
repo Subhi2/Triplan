@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/i18n/LangProvider";
 import { useEffect, useRef } from "react";
 import { useWakeLock } from "@/components/geo/useWakeLock";
 import { Modal } from "@/components/ui/Modal";
@@ -39,6 +40,7 @@ function side(turnDeg: number): string {
  * direction of travel, with the screen kept on. Large type, no small targets but Stop.
  */
 export function RideMode({ month, onStop }: Props) {
+  const t = useT();
   const ride = useRideAhead(true, month);
   const wakeLock = useWakeLock(true);
   const stopButton = useRef<HTMLButtonElement>(null);
@@ -51,13 +53,15 @@ export function RideMode({ month, onStop }: Props) {
   const on = ride.status === "on" ? ride : null;
   const summary =
     ride.status === "starting"
-      ? "Getting your position…"
+      ? t("ride.gettingPosition")
       : on && on.headingDeg === null
-        ? "Start moving to find your direction."
+        ? t("ride.startMoving")
         : on
-          ? `Heading ${compassPoint(on.headingDeg!)} · ${on.ahead.length} ${
-              on.ahead.length === 1 ? "place" : "places"
-            } in the next ${AHEAD_MAX_KM} km`
+          ? t(on.ahead.length === 1 ? "ride.headingOne" : "ride.headingMany", {
+              dir: compassPoint(on.headingDeg!),
+              n: on.ahead.length,
+              km: AHEAD_MAX_KM,
+            })
           : "";
 
   return (
@@ -69,7 +73,7 @@ export function RideMode({ month, onStop }: Props) {
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 id="ride-heading" className="font-display text-3xl font-extrabold tracking-tight">
-            Ahead of you
+            {t("ride.ahead")}
           </h2>
           <p aria-live="polite" className="mt-1 text-base text-stone-600 dark:text-stone-400">
             {summary}
@@ -81,7 +85,7 @@ export function RideMode({ month, onStop }: Props) {
           onClick={onStop}
           className="inline-flex min-h-12 shrink-0 items-center rounded-xl bg-stone-900 px-6 text-lg font-bold text-white active:scale-[0.97] dark:bg-stone-100 dark:text-stone-900"
         >
-          Stop
+          {t("ride.stop")}
         </button>
       </header>
 
@@ -93,7 +97,7 @@ export function RideMode({ month, onStop }: Props) {
         )}
         {on?.weakSignal && (
           <p className="bg-marigold-tint mb-3 rounded-xl px-3 py-2 text-sm text-stone-800 dark:bg-amber-950 dark:text-amber-100">
-            Weak GPS signal: the list may be behind.
+            {t("ride.weakGps")}
           </p>
         )}
         {on && on.headingDeg !== null && on.loaded && on.ahead.length === 0 && (
@@ -123,7 +127,7 @@ export function RideMode({ month, onStop }: Props) {
                       {cat.name} · {side(turnDeg)}
                       {isInSeason(place.bestMonths, month) && (
                         <span className="bg-brand-tint text-brand-dark rounded-full px-2 text-xs font-bold dark:bg-teal-950 dark:text-teal-200">
-                          In season
+                          {t("near.inSeason")}
                         </span>
                       )}
                     </p>
@@ -145,10 +149,10 @@ export function RideMode({ month, onStop }: Props) {
 
       <footer className="mt-3 space-y-1 text-sm text-stone-600 dark:text-stone-400">
         <SendPosition />
-        <p className="font-bold">Glance only; pull over before tapping.</p>
+        <p className="font-bold">{t("ride.glance")}</p>
         <p>
-          Distances are in a straight line.
-          {wakeLock === "unavailable" && " Keep your screen on to follow along."}
+          {t("ride.straight")}
+          {wakeLock === "unavailable" && ` ${t("ride.screenOn")}`}
         </p>
       </footer>
     </Modal>
