@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/i18n/LangProvider";
 import Link from "next/link";
 import { formatDuration } from "@/lib/format";
 import type { LngLat } from "@/lib/geo";
@@ -27,9 +28,10 @@ interface Props {
 }
 
 function HoursSelect({ value, onChange }: { value: RideHours; onChange: (h: RideHours) => void }) {
+  const t = useT();
   return (
     <label className="inline-flex items-center">
-      <span className="sr-only">Riding hours a day</span>
+      <span className="sr-only">{t("days.hoursLabel")}</span>
       <select
         value={value}
         onChange={(e) => onChange(Number(e.target.value) as RideHours)}
@@ -37,7 +39,7 @@ function HoursSelect({ value, onChange }: { value: RideHours; onChange: (h: Ride
       >
         {RIDE_HOURS.map((h) => (
           <option key={h} value={h}>
-            {h} h a day
+            {t("days.hoursADay", { h })}
           </option>
         ))}
       </select>
@@ -45,10 +47,10 @@ function HoursSelect({ value, onChange }: { value: RideHours; onChange: (h: Ride
   );
 }
 
-function endLabel(leg: DayLeg, destination: string): string {
-  if (leg.end.kind === "destination") return `Arrive in ${destination}`;
-  if (leg.end.name) return `Night in ${leg.end.name}`;
-  return `Night near km ${Math.round(leg.end.kmFromStart)}, no town on the road here`;
+function endLabel(leg: DayLeg, destination: string, t: ReturnType<typeof useT>): string {
+  if (leg.end.kind === "destination") return t("days.arrive", { place: destination });
+  if (leg.end.name) return t("days.night", { place: leg.end.name });
+  return t("days.nightRoad", { km: Math.round(leg.end.kmFromStart) });
 }
 
 const stepButton =
@@ -70,21 +72,22 @@ export function DaySplit({
   isStop = () => false,
   onOpenStay,
 }: Props) {
+  const t = useT();
   if (days === 1) {
     return (
       <section
-        aria-label="Days"
+        aria-label={t("days.label")}
         className="flex flex-wrap items-center justify-between gap-2 text-sm text-stone-600 dark:text-stone-400"
       >
         <span className="inline-flex items-center gap-2">
-          One day&apos;s ride at <HoursSelect value={hoursPerDay} onChange={onHoursChange} />
+          {t("days.oneDay")} <HoursSelect value={hoursPerDay} onChange={onHoursChange} />
         </span>
         <button
           type="button"
           onClick={() => onDaysChange(2)}
           className="text-brand-dark min-h-11 font-bold hover:underline md:min-h-0 dark:text-teal-300"
         >
-          Split over 2 days
+          {t("days.split")}
         </button>
       </section>
     );
@@ -95,13 +98,13 @@ export function DaySplit({
     <section aria-labelledby="days-heading" className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id="days-heading" className="font-display text-[17px] font-bold tracking-tight">
-          Over {days} days
+          {t("days.over", { n: days })}
         </h3>
         <div className="flex items-center gap-1.5">
-          <div role="group" aria-label="Days" className="flex items-center gap-1">
+          <div role="group" aria-label={t("days.label")} className="flex items-center gap-1">
             <button
               type="button"
-              aria-label="One day fewer"
+              aria-label={t("days.fewer")}
               disabled={days <= 1}
               onClick={() => onDaysChange(days - 1 === suggestedDays ? null : days - 1)}
               className={stepButton}
@@ -111,7 +114,7 @@ export function DaySplit({
             <span className="tabular w-6 text-center font-mono text-sm">{days}</span>
             <button
               type="button"
-              aria-label="One day more"
+              aria-label={t("days.more")}
               disabled={days >= MAX_DAYS}
               onClick={() => onDaysChange(days + 1 === suggestedDays ? null : days + 1)}
               className={stepButton}
@@ -124,10 +127,10 @@ export function DaySplit({
       </div>
       {state.status === "loading" && <div aria-hidden className="shimmer h-24 rounded-xl" />}
       {state.status === "error" && (
-        <RetryAlert quiet message="Could not split this route into days." onRetry={state.retry} />
+        <RetryAlert quiet message={t("days.failed")} onRetry={state.retry} />
       )}
       {legs.length > 0 && (
-        <ol aria-label="Days of riding" className="flex flex-col">
+        <ol aria-label={t("days.list")} className="flex flex-col">
           {legs.map((leg) => (
             <li
               key={leg.day}
@@ -138,19 +141,19 @@ export function DaySplit({
                 className="bg-brand absolute top-1.5 -left-[7px] h-3 w-3 rounded-full border-2 border-(--background)"
               />
               <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
-                <span className="font-bold">Day {leg.day}</span>
+                <span className="font-bold">{t("days.day", { n: leg.day })}</span>
                 <span className="tabular font-mono text-xs text-stone-600 dark:text-stone-400">
                   km {Math.round(leg.fromKm)}–{Math.round(leg.toKm)} · {formatDuration(leg.rideMin)}{" "}
-                  riding
+                  {t("days.riding")}
                 </span>
               </p>
               <p className="flex flex-wrap items-center gap-x-1 text-sm">
-                <span>{endLabel(leg, destination)}</span>
+                <span>{endLabel(leg, destination, t)}</span>
                 {leg.end.stayCount > 0 && (
                   <span className="text-stone-600 dark:text-stone-400">
                     {" "}
                     · <span className="tabular font-mono">{leg.end.stayCount}</span>{" "}
-                    {leg.end.stayCount === 1 ? "stay" : "stays"} within 5 km
+                    {leg.end.stayCount === 1 ? t("days.oneStay") : t("days.stays")}
                   </span>
                 )}
                 {onStopHere &&
@@ -165,13 +168,15 @@ export function DaySplit({
                       }
                       className="text-brand-dark inline-flex min-h-11 items-center px-1 font-bold hover:underline md:min-h-0 dark:text-teal-300"
                     >
-                      Stop here
+                      {t("days.stopHere")}
                     </button>
                   )}
               </p>
               {leg.end.stays.length > 0 && (
                 <ul
-                  aria-label={`Stays near ${leg.end.name ?? `km ${Math.round(leg.end.kmFromStart)}`}`}
+                  aria-label={t("days.staysNear", {
+                    place: leg.end.name ?? `km ${Math.round(leg.end.kmFromStart)}`,
+                  })}
                   className="mt-1 flex flex-col"
                 >
                   {leg.end.stays.map((s) => {
@@ -206,7 +211,7 @@ export function DaySplit({
                             href={tel}
                             className="text-brand-dark inline-flex min-h-11 shrink-0 items-center px-1 font-bold hover:underline md:min-h-0 dark:text-teal-300"
                           >
-                            Call
+                            {t("safety.call")}
                           </a>
                         )}
                       </li>
@@ -219,10 +224,10 @@ export function DaySplit({
         </ol>
       )}
       <p className="text-xs text-stone-600 dark:text-stone-400">
-        Riding time only: add breaks, food and fuel stops.
+        {t("days.note")}
         {days !== suggestedDays &&
-          ` At ${hoursPerDay} h a day this route needs ${suggestedDays} day${suggestedDays > 1 ? "s" : ""}.`}{" "}
-        Stays are from OpenStreetMap; call ahead.
+          ` ${t(suggestedDays > 1 ? "days.needs" : "days.needsOne", { h: hoursPerDay, n: suggestedDays })}`}{" "}
+        {t("days.staysFrom")}
       </p>
     </section>
   );

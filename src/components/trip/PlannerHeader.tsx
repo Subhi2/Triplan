@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/i18n/LangProvider";
 import Link from "next/link";
 import { CrosshairIcon } from "@/components/geo/CrosshairIcon";
 import { SiteMenu } from "@/components/site/SiteMenu";
@@ -38,6 +39,7 @@ export function PlannerHeader({
   hasTrip,
   formToggle,
 }: Props) {
+  const t = useT();
   const nearbyHref = `/nearby?v=${vehicle}`;
   return (
     // Only the full header wraps (its tagline takes a row of its own); the compact one stays one
@@ -73,11 +75,11 @@ export function PlannerHeader({
           <>
             <Link
               href={nearbyHref}
-              title="Well-known places near you"
+              title={t("head.nearTitle")}
               className="text-brand-dark inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-2 text-sm font-bold hover:underline dark:text-teal-300"
             >
               <CrosshairIcon size={18} />
-              Near me
+              {t("near.title")}
             </Link>
             <ThemeToggle />
           </>
@@ -86,8 +88,8 @@ export function PlannerHeader({
           showTheme={compact}
           links={SITE_LINKS.filter((l) => l.href !== "/" && l.href !== "/nearby")}
           leads={[
-            ...(hasTrip ? [{ href: `/?v=${vehicle}`, label: "New trip" }] : []),
-            ...(compact ? [{ href: nearbyHref, label: "Near me" }] : []),
+            ...(hasTrip ? [{ href: `/?v=${vehicle}`, label: t("head.newTrip") }] : []),
+            ...(compact ? [{ href: nearbyHref, label: t("near.title") }] : []),
           ]}
         />
         {formToggle && (
@@ -97,7 +99,7 @@ export function PlannerHeader({
             onClick={formToggle.onToggle}
             className="min-h-11 rounded-xl bg-stone-100 px-4 text-sm font-bold dark:bg-stone-800"
           >
-            {formToggle.open ? "Done" : "Edit trip"}
+            {formToggle.open ? t("head.done") : t("head.editTrip")}
           </button>
         )}
       </div>

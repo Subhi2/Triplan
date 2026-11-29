@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/i18n/LangProvider";
 import { useEffect, useId, useRef, useState } from "react";
 import { nudge } from "@/components/motion/nudge";
 import type { LngLat } from "@/lib/geo";
@@ -71,6 +72,7 @@ export function StopInput({
   onText,
   onPick,
 }: Props) {
+  const t = useT();
   const listId = useId();
   const [open, setOpen] = useState(false);
   const [results, setResults] = useState<GeocodeResult[]>([]);
@@ -245,17 +247,17 @@ export function StopInput({
               </li>
             ))}
             {status === "idle" && results.length === 0 && (
-              <li className="px-3 py-2 text-stone-500 dark:text-stone-400">No matches</li>
+              <li className="px-3 py-2 text-stone-500 dark:text-stone-400">{t("search.none")}</li>
             )}
           </ul>
-          <div className="shrink-0 space-y-0.5 border-t border-stone-200 px-3 py-2 text-xs text-stone-500 dark:text-stone-400 dark:border-stone-700">
+          <div className="shrink-0 space-y-0.5 border-t border-stone-200 px-3 py-2 text-xs text-stone-500 dark:border-stone-700 dark:text-stone-400">
             {status === "loading" ? (
-              <p>{results.length > 0 ? "Searching more places…" : "Searching…"}</p>
+              <p>{results.length > 0 ? t("search.more") : t("search.busy")}</p>
             ) : status === "error" ? (
-              <p className="text-red-700 dark:text-red-400">Search failed. Try again.</p>
+              <p className="text-red-700 dark:text-red-400">{t("search.failed")}</p>
             ) : mode === "suggest" ? (
               <>
-                <p>Not listed? Press Enter to search OpenStreetMap more widely.</p>
+                <p>{t("search.notListed")}</p>
                 {fromPhoton && <p>Suggestions by Photon · © OpenStreetMap contributors</p>}
               </>
             ) : (

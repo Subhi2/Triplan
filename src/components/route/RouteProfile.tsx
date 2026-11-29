@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/i18n/LangProvider";
 import { useState } from "react";
 import { elevationAt, type Climb, type ElevationProfile } from "@/lib/elevation";
 import { formatKm, formatMetres } from "@/lib/format";
@@ -33,11 +34,12 @@ export function RouteProfile({
   markKm,
   headingLevel = 3,
 }: Props) {
+  const t = useT();
   const Heading = headingLevel === 2 ? "h2" : "h3";
   if (!state || state.status === "none") return null;
   if (state.status === "error") {
     return state.retry ? (
-      <RetryAlert quiet message="Could not load the ups and downs." onRetry={state.retry} />
+      <RetryAlert quiet message={t("prof.failed")} onRetry={state.retry} />
     ) : null;
   }
   return (
@@ -47,7 +49,7 @@ export function RouteProfile({
           id="profile-heading"
           className={`font-display font-bold tracking-tight ${headingLevel === 2 ? "text-xl" : "text-[17px]"}`}
         >
-          Ups and downs
+          {t("prof.title")}
         </Heading>
         {state.status === "ok" && <Totals profile={state.profile} />}
       </div>
@@ -64,9 +66,9 @@ export function RouteProfile({
           />
           {ghats.length > 0 && (
             <p className="flex items-center gap-3 text-xs text-stone-600 dark:text-stone-400">
-              <Key color="var(--chart-road)" label="Road" />
-              <Key color="var(--chart-ghat)" label="Ghat" />
-              <span>km along the route · height in m</span>
+              <Key color="var(--chart-road)" label={t("prof.road")} />
+              <Key color="var(--chart-ghat)" label={t("prof.ghat")} />
+              <span>{t("prof.axes")}</span>
             </p>
           )}
           <Climbs profile={state.profile} onShow={onCursorChange} />
@@ -78,11 +80,12 @@ export function RouteProfile({
 }
 
 function Totals({ profile }: { profile: ElevationProfile }) {
+  const t = useT();
   return (
     <p className="tabular font-mono text-xs whitespace-nowrap text-stone-600 dark:text-stone-400">
-      <span title="Total climb">↑ {formatMetres(profile.ascentM)}</span>
+      <span title={t("prof.climb")}>↑ {formatMetres(profile.ascentM)}</span>
       {"  "}
-      <span title="Total descent">↓ {formatMetres(profile.descentM)}</span>
+      <span title={t("prof.descent")}>↓ {formatMetres(profile.descentM)}</span>
     </p>
   );
 }
