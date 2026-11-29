@@ -36,7 +36,7 @@ export function OriginBar(props: Props) {
     return (
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs text-stone-600 dark:text-stone-400">Places around</p>
+          <p className="text-xs text-stone-600 dark:text-stone-400">{t("near.placesAround")}</p>
           <p className="font-display truncate text-lg leading-tight font-bold">
             {props.originName}
           </p>

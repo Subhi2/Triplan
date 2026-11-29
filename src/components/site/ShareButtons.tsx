@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/i18n/LangProvider";
 import { useEffect, useState } from "react";
 import { whatsAppUrl } from "@/lib/site";
 import { trackEvent } from "@/lib/track";
@@ -23,6 +24,7 @@ interface Props {
  * window.location, which the server does not have.
  */
 export function ShareButtons({ title, text, path, linkClassName, onNotice }: Props) {
+  const t = useT();
   const [shareWith, setShareWith] = useState<"sheet" | "links" | null>(null);
   const [ownNotice, setOwnNotice] = useState("");
   const notice = onNotice ?? setOwnNotice;
@@ -41,9 +43,9 @@ export function ShareButtons({ title, text, path, linkClassName, onNotice }: Pro
     const href = url();
     try {
       await navigator.clipboard.writeText(href);
-      notice("Link copied.");
+      notice(t("share.copied"));
     } catch {
-      notice(`Share this link: ${href}`);
+      notice(t("share.this", { url: href }));
     }
   }
 
@@ -62,7 +64,7 @@ export function ShareButtons({ title, text, path, linkClassName, onNotice }: Pro
     <>
       {shareWith === "sheet" ? (
         <button type="button" onClick={share} className={linkClassName}>
-          Share
+          {t("share.share")}
         </button>
       ) : (
         <>
@@ -76,12 +78,12 @@ export function ShareButtons({ title, text, path, linkClassName, onNotice }: Pro
             WhatsApp
           </a>
           <button type="button" onClick={copyLink} className={linkClassName}>
-            Copy link
+            {t("share.copy")}
           </button>
         </>
       )}
       {!onNotice && ownNotice && (
-        <span role="status" className="text-brand dark:text-teal-300 text-sm">
+        <span role="status" className="text-brand text-sm dark:text-teal-300">
           {ownNotice}
         </span>
       )}

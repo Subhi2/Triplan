@@ -406,7 +406,7 @@ export function Nearby() {
           >
             <path d="M12 3l7 18-7-4-7 4z" />
           </svg>
-          Riding? See what&apos;s ahead
+          {t("near.riding")}
         </button>
       )}
       {origin && !choosing && !picking && (

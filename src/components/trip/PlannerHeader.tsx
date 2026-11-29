@@ -6,7 +6,7 @@ import { CrosshairIcon } from "@/components/geo/CrosshairIcon";
 import { SiteMenu } from "@/components/site/SiteMenu";
 import { SITE_LINKS } from "@/components/site/siteLinks";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
-import { SITE_NAME, SITE_TAGLINE } from "@/lib/site";
+import { SITE_NAME } from "@/lib/site";
 import type { CorridorKm, Vehicle } from "@/lib/trip";
 
 interface Props {
@@ -105,7 +105,7 @@ export function PlannerHeader({
       </div>
       {/* Its own row under the name and buttons: beside them it was squeezed onto three lines. */}
       {!compact && (
-        <p className="basis-full text-sm text-stone-600 dark:text-stone-400">{SITE_TAGLINE}</p>
+        <p className="basis-full text-sm text-stone-600 dark:text-stone-400">{t("site.tagline")}</p>
       )}
     </header>
   );

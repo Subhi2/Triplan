@@ -36,18 +36,19 @@ function Helplines({
   nationalKm: number | null;
   position?: PositionContext;
 }) {
+  const t = useT();
   return (
     <div className="flex flex-col gap-1.5">
-      <ul className="flex flex-wrap gap-1.5" aria-label="Helplines">
+      <ul className="flex flex-wrap gap-1.5" aria-label={t("help.list")}>
         {helplines(nationalKm).map((h) => (
           <li key={h.number}>
             <a
               href={`tel:${h.number}`}
-              title={h.what}
+              title={t(h.number === "112" ? "help.emergencyWhat" : "help.highwayWhat")}
               className="text-brand-dark inline-flex min-h-11 items-center gap-1.5 rounded-full border border-stone-300 px-3 text-sm hover:bg-stone-100 md:min-h-9 dark:border-stone-600 dark:text-teal-300 dark:hover:bg-stone-800"
             >
               <span className="tabular font-mono font-bold">{h.number}</span>
-              <span>{h.name}</span>
+              <span>{t(h.number === "112" ? "help.emergency" : "help.highway")}</span>
             </a>
           </li>
         ))}
@@ -224,13 +225,10 @@ export function SafetyStops({ state, selected, onSelect, nationalKm, position }:
               onClick={() => setShowAll(true)}
               className="text-brand-dark min-h-11 self-start text-sm font-bold hover:underline md:min-h-0 dark:text-teal-300"
             >
-              Show {points.length - LISTED} more
+              {t("safety.showMore", { n: points.length - LISTED })}
             </button>
           )}
-          <p className="text-xs text-stone-600 dark:text-stone-400">
-            The nearest three every 10 km, from OpenStreetMap, within 3 km of the road; some may be
-            missing or closed. In an emergency call 112.
-          </p>
+          <p className="text-xs text-stone-600 dark:text-stone-400">{t("safety.note")}</p>
         </div>
       )}
     </section>

@@ -1,9 +1,11 @@
 "use client";
 
+import { useT } from "@/components/i18n/LangProvider";
 import { icsFile, icsFileName, type CalendarEvent } from "@/lib/ics";
 
 /** Downloads the event as an .ics file, which phones open in their calendar (G10, C1). */
 export function AddToCalendar({ event, className }: { event: CalendarEvent; className?: string }) {
+  const t = useT();
   function download() {
     const blob = new Blob([icsFile(event)], { type: "text/calendar;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -17,7 +19,7 @@ export function AddToCalendar({ event, className }: { event: CalendarEvent; clas
   }
   return (
     <button type="button" onClick={download} className={className}>
-      Add to calendar
+      {t("cal.add")}
     </button>
   );
 }

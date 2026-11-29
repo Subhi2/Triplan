@@ -1,33 +1,37 @@
 import { formatKm } from "@/lib/format";
+import { translate, type MessageKey } from "@/lib/i18n";
 import type { RoadMix } from "@/lib/trip";
 
 const PARTS = [
-  {
-    key: "nationalM",
-    label: "NH",
-    title: "National highways and expressways",
-    color: "bg-brand",
-  },
-  { key: "stateM", label: "SH", title: "State highways", color: "bg-state-road" },
-  {
-    key: "ghatM",
-    label: "Ghat",
-    title: "Ghat roads: winding hill sections, worked out from the road's shape (approximate)",
-    color: "bg-ghat",
-  },
+  { key: "nationalM", label: "mix.nh", title: "mix.nhTitle", color: "bg-brand" },
+  { key: "stateM", label: "mix.sh", title: "mix.shTitle", color: "bg-state-road" },
+  { key: "ghatM", label: "prof.ghat", title: "mix.ghatTitle", color: "bg-ghat" },
   {
     key: "otherM",
-    label: "Other",
-    title: "District and local roads",
+    label: "mix.other",
+    title: "mix.otherTitle",
     color: "bg-stone-300 dark:bg-stone-600",
   },
 ] as const;
+
+/** The bar's words: `useT()` from a client component, English on the server page. */
+type Words = (key: MessageKey) => string;
+
+const english: Words = (key) => translate("en", key);
 
 /**
  * A route's split by kind of road: a stacked bar and the share and distance of each kind. `compact`
  * (routes not picked) has a thinner bar.
  */
-export function RoadMixBar({ mix, compact = false }: { mix: RoadMix; compact?: boolean }) {
+export function RoadMixBar({
+  mix,
+  compact = false,
+  words = english,
+}: {
+  mix: RoadMix;
+  compact?: boolean;
+  words?: Words;
+}) {
   const total = mix.nationalM + mix.stateM + mix.ghatM + mix.otherM;
   if (total <= 0) return null;
   // Parts under half a percent would show as 0%.
@@ -48,13 +52,13 @@ export function RoadMixBar({ mix, compact = false }: { mix: RoadMix; compact?: b
         {parts.map((p) => (
           <span
             key={p.key}
-            title={p.title}
+            title={words(p.title)}
             className={`inline-flex items-center gap-1 ${
               p.key === "ghatM" ? "text-ghat-dark font-bold dark:text-orange-300" : ""
             }`}
           >
             <span aria-hidden className={`h-2 w-2 rounded-full ${p.color}`} />
-            <span className="font-bold">{p.label}</span>{" "}
+            <span className="font-bold">{words(p.label)}</span>{" "}
             <span className="tabular">
               {Math.round((100 * p.m) / total)}% · {formatKm(p.m)}
             </span>

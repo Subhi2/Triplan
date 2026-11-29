@@ -70,7 +70,9 @@ export function RouteCards({
                     in the narrow laptop panel the name broke as "via / Chikkamagaluru". */}
                 <span className="flex flex-wrap items-baseline justify-between gap-x-2">
                   <span className={`font-bold ${selected ? "text-base" : "text-[15px]"}`}>
-                    {r.viaLabel}
+                    {r.viaLabel.startsWith("via ")
+                      ? tr("card.via", { towns: r.viaLabel.slice(4) })
+                      : r.viaLabel}
                     {r.id === scenicId && (
                       <span className="bg-ghat-dark ml-2 inline-block rounded-full px-2 py-0.5 align-middle text-xs font-bold text-white dark:bg-orange-300 dark:text-stone-900">
                         {tr("card.scenic")}
@@ -90,7 +92,7 @@ export function RouteCards({
                     )}
                     {diffs[r.id] && diffs[r.id]!.slowerMin === 0 && (
                       <span className="text-brand-dark ml-1.5 text-xs dark:text-teal-300">
-                        fastest
+                        {tr("card.fastest")}
                       </span>
                     )}
                   </span>
@@ -117,7 +119,7 @@ export function RouteCards({
                   climbM={climbM[r.id]}
                   delayMs={i * 60}
                 />
-                {r.roadMix && <RoadMixBar mix={r.roadMix} compact={!selected} />}
+                {r.roadMix && <RoadMixBar mix={r.roadMix} compact={!selected} words={tr} />}
               </button>
             </li>
           );

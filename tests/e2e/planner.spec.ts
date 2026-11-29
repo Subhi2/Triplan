@@ -1818,7 +1818,7 @@ test("the planner in Hindi, chosen in the menu and kept in a cookie", async ({
   await page.getByRole("button", { name: "हिन्दी" }).click();
   await expect(page.getByRole("combobox", { name: "शुरुआत" })).toBeVisible();
   // The menu, now in Hindi, says the translation is an unchecked draft.
-  await page.getByRole("button", { name: /^Menu/ }).first().click();
+  await page.getByRole("button", { name: /^मेन्यू/ }).first().click();
   await expect(page.getByText("AI का मसौदा, अभी जाँचा नहीं गया")).toBeVisible();
   await page.keyboard.press("Escape");
   const cookies = await context.cookies(testInfo.project.use.baseURL!);
