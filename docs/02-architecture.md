@@ -411,7 +411,7 @@ A box under the route (`AskRoute`), shown only with `ANTHROPIC_API_KEY`. `POST /
 
 ## Languages (G12)
 
-The app's own words in `src/lib/messages/<lang>.ts` (English is the source; Kannada, Hindi, Tamil, Malayalam and Marathi are AI drafts, which the Menu says are unchecked), read with `useT()` (`src/components/i18n/LangProvider.tsx`). The Menu's language switch sets the `lang` cookie; the planner and Near me read it on the server (`src/server/lang.ts`) and draw in that language from the first paint, with `lang` set on the screen's container. No `/hi/` addresses, so search engines see one page; content pages stay in English, and place names and our data stay as stored.
+The app's own words in `src/lib/messages/<lang>.ts` (English is the source; Kannada, Hindi, Tamil, Malayalam and Marathi are AI drafts, which the Menu says are unchecked), read with `useT()` (`src/components/i18n/LangProvider.tsx`). The Menu's language switch sets the `lang` cookie; the planner, Near me and Me read it on the server (`src/server/lang.ts`) and draw in that language from the first paint, with `lang` set on the screen's container. No `/hi/` addresses, so search engines see one page; content pages stay in English, and place names and our data stay as stored. A component outside a `LangProvider` (a shared piece on a content page) draws in English, and a key missing from a draft falls back to English.
 
 ## Light and dark
 
