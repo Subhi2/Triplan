@@ -1,12 +1,13 @@
 "use client";
 
-import { useT } from "@/components/i18n/LangProvider";
+import { useLang, useT } from "@/components/i18n/LangProvider";
+import { bestTimeWords, categoryWords } from "@/lib/placeWords";
 import { categoryStyle } from "@/lib/categories";
 import { shortCredit } from "@/lib/media";
 import { formatDuration, formatKm } from "@/lib/format";
 import { googleEnabled } from "@/lib/google";
 import { placeGoogleMapsHref } from "@/lib/googleMaps";
-import { bestTimeSummary, isInSeason } from "@/lib/months";
+import { isInSeason } from "@/lib/months";
 import { formatRideShort, type PlaceNear } from "@/lib/nearby";
 import { trackEvent } from "@/lib/track";
 import type { Vehicle } from "@/lib/trip";
@@ -37,6 +38,7 @@ const STAGGERED_ROWS = 10;
  */
 export function NearbyRow(props: Props) {
   const t = useT();
+  const lang = useLang();
   const { place, vehicle, active, highlighted, onSelect, onHover } = props;
   const cat = categoryStyle(place.category);
   const time = place.rideMin !== null ? formatRideShort(place.rideMin) : null;
@@ -44,8 +46,8 @@ export function NearbyRow(props: Props) {
   const inSeason = isInSeason(place.bestMonths, props.month);
   const distance =
     place.roadKm !== null
-      ? `${formatKm(place.roadKm * 1000)} by road`
-      : `${formatKm(place.distanceKm * 1000)} away`;
+      ? t("near.byRoad", { km: formatKm(place.roadKm * 1000) })
+      : t("near.away", { km: formatKm(place.distanceKm * 1000) });
 
   return (
     <li
@@ -89,7 +91,9 @@ export function NearbyRow(props: Props) {
             <span className="leading-snug font-bold">{place.name}</span>
             {place.rideMin !== null && (
               <span className="sr-only">
-                {formatDuration(place.rideMin)} {verb},
+                {t(verb === "ride" ? "near.rideFor" : "near.driveFor", {
+                  time: formatDuration(place.rideMin),
+                })}
               </span>
             )}
             <span className="flex flex-wrap items-center gap-x-1.5 text-[13px] text-stone-600 dark:text-stone-400">
@@ -98,7 +102,7 @@ export function NearbyRow(props: Props) {
                 className="h-2 w-2 rounded-full"
                 style={{ backgroundColor: cat.color }}
               />
-              <span>{cat.name}</span>
+              <span>{categoryWords(t, place.category)}</span>
               <span aria-hidden>·</span>
               <span className="tabular font-mono text-xs">{distance}</span>
               {inSeason && (
@@ -122,7 +126,7 @@ export function NearbyRow(props: Props) {
                   {place.rating.toFixed(1)} ({place.ratingCount}) ·{" "}
                 </>
               )}
-              {bestTimeSummary(place.bestMonths, place.bestMonthsEstimated)}
+              {bestTimeWords(t, lang, place.bestMonths, place.bestMonthsEstimated)}
             </span>
             {place.thumbUrl && place.thumbCredit && (
               // Every photo shown carries its credit (CLAUDE.md), here beside its thumbnail.

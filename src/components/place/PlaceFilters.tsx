@@ -1,5 +1,8 @@
 "use client";
 
+import { useT } from "@/components/i18n/LangProvider";
+import type { MessageKey } from "@/lib/i18n";
+import { categoryWords } from "@/lib/placeWords";
 import { useState } from "react";
 import { categoryStyle, CATEGORIES, isCategorySlug } from "@/lib/categories";
 import { DETOUR_LIMITS_KM, LIST_MIXES, type ListMix } from "@/lib/places";
@@ -24,10 +27,10 @@ export const LEADING_CATEGORIES = 4;
 const chip =
   "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm whitespace-nowrap md:min-h-8 md:text-[13px]";
 
-const MIX_LABELS: Record<ListMix, string> = {
-  popular: "Popular",
-  mixed: "Mixed",
-  offbeat: "Offbeat",
+const MIX_LABELS: Record<ListMix, MessageKey> = {
+  popular: "filters.popular",
+  mixed: "filters.mixed",
+  offbeat: "filters.offbeat",
 };
 
 const weight = (category: string) => (isCategorySlug(category) ? CATEGORIES[category].weight : 0);
@@ -50,6 +53,7 @@ export function splitCategories(
 }
 
 export function PlaceFilters(props: Props) {
+  const t = useT();
   const { counts, selected } = props;
   const all = selected.length === 0;
   const { leading, rest } = splitCategories(counts, selected);
@@ -80,7 +84,8 @@ export function PlaceFilters(props: Props) {
           className="h-2 w-2 rounded-full"
           style={{ backgroundColor: style.color }}
         />
-        {style.name} <span className="tabular font-mono text-xs opacity-70">{count}</span>
+        {categoryWords(t, category)}{" "}
+        <span className="tabular font-mono text-xs opacity-70">{count}</span>
       </button>
     );
   };
@@ -90,7 +95,7 @@ export function PlaceFilters(props: Props) {
       {/* Phones: one row that scrolls sideways, so the places stay in view. Wider: wrap. */}
       <div
         role="group"
-        aria-label="Filter by category"
+        aria-label={t("near.filter")}
         className="-mx-4 flex [scrollbar-width:none] gap-1.5 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:pb-0 [&::-webkit-scrollbar]:hidden"
       >
         <button
@@ -99,7 +104,8 @@ export function PlaceFilters(props: Props) {
           onClick={() => props.onSelectedChange([])}
           className={`${chip} ${all ? chipOn : chipOff}`}
         >
-          Best stops <span className="tabular font-mono text-xs opacity-70">{props.bestCount}</span>
+          {t("filters.best")}{" "}
+          <span className="tabular font-mono text-xs opacity-70">{props.bestCount}</span>
         </button>
         {leading.map(categoryChip)}
         {open && rest.map(categoryChip)}
@@ -110,11 +116,13 @@ export function PlaceFilters(props: Props) {
           onClick={() => setOpen(!open)}
           className={`${chip} border border-dashed border-stone-300 dark:border-stone-600`}
         >
-          {open ? "Fewer" : "More"}
+          {open ? t("filters.fewer") : t("filters.more")}
           {!open && rest.length > 0 && (
             <span className="tabular font-mono text-xs opacity-70">+{rest.length}</span>
           )}
-          {!open && hiddenOn > 0 && <span className="text-xs">· {hiddenOn} on</span>}
+          {!open && hiddenOn > 0 && (
+            <span className="text-xs">· {t("filters.on", { n: hiddenOn })}</span>
+          )}
         </button>
       </div>
 
@@ -123,7 +131,7 @@ export function PlaceFilters(props: Props) {
           {all && (
             <div
               role="group"
-              aria-label="Popular or offbeat"
+              aria-label={t("filters.mix")}
               className="inline-flex rounded-full bg-stone-100 p-0.5 dark:bg-stone-800"
             >
               {LIST_MIXES.map((m) => {
@@ -140,7 +148,7 @@ export function PlaceFilters(props: Props) {
                         : "hover:bg-stone-200 dark:hover:bg-stone-700"
                     }`}
                   >
-                    {MIX_LABELS[m]}
+                    {t(MIX_LABELS[m])}
                   </button>
                 );
               })}
@@ -155,10 +163,10 @@ export function PlaceFilters(props: Props) {
                 onChange={(e) => props.onMaxDetourChange(e.target.checked ? 2 : null)}
                 className="accent-brand h-5 w-5 md:h-4 md:w-4"
               />
-              Hide detours over
+              {t("filters.hideDetours")}
             </label>
             <select
-              aria-label="Maximum detour"
+              aria-label={t("filters.maxDetour")}
               value={props.maxDetourKm ?? 2}
               disabled={props.maxDetourKm === null}
               onChange={(e) => props.onMaxDetourChange(Number(e.target.value) as DetourLimitKm)}

@@ -1170,14 +1170,19 @@ export function Planner({
                   onPickedChange={setPlacePicked}
                   nights={nights.map((n, i) => ({
                     km: n.kmFromStart,
-                    label: `Night in ${n.name ?? `km ${Math.round(n.kmFromStart)}`} · day ${i + 2}`,
+                    label: t("planner.nightLabel", {
+                      place: n.name ?? `km ${Math.round(n.kmFromStart)}`,
+                      n: i + 2,
+                    }),
                   }))}
                 />
                 {hiddenCount > 0 && (
                   <p className="text-sm text-stone-600 dark:text-stone-400">
-                    Showing the best stops: sights and well-known places, up to {BEST_PER_STRETCH}{" "}
-                    every {STRETCH_KM} km. Pick a category to see all {hiddenCount + places.length}{" "}
-                    places.
+                    {t("planner.bestNote", {
+                      per: BEST_PER_STRETCH,
+                      km: STRETCH_KM,
+                      n: hiddenCount + places.length,
+                    })}
                   </p>
                 )}
                 <p className="text-xs text-stone-600 dark:text-stone-400">

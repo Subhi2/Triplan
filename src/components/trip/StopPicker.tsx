@@ -1,5 +1,7 @@
 "use client";
 
+import { useT } from "@/components/i18n/LangProvider";
+import type { MessageKey } from "@/lib/i18n";
 import { formatDuration } from "@/lib/format";
 import { STOP_BUDGETS_MIN, type StopBudgetMin } from "@/lib/pickStops";
 import { chipOff, chipOn } from "@/components/ui/chips";
@@ -12,11 +14,11 @@ interface Props {
   onPick: (budget: StopBudgetMin | null) => void;
 }
 
-const LABELS: Record<StopBudgetMin, string> = {
-  30: "30 min",
-  60: "1 h",
-  120: "2 h",
-  240: "Half day",
+const LABELS: Record<StopBudgetMin, MessageKey> = {
+  30: "near.chip30",
+  60: "near.chip60",
+  120: "near.chip120",
+  240: "near.chip240",
 };
 
 const chip =
@@ -27,11 +29,12 @@ const chip =
  * are ticked (src/lib/pickStops.ts), so the GPX and Google Maps take them. A second tap clears it.
  */
 export function StopPicker({ budget, result, onPick }: Props) {
+  const t = useT();
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-center gap-1.5">
         <span id="stop-time-label" className="mr-1 text-sm font-bold">
-          Time for stops
+          {t("stops.time")}
         </span>
         <div role="group" aria-labelledby="stop-time-label" className="flex flex-wrap gap-1.5">
           {STOP_BUDGETS_MIN.map((b) => {
@@ -44,7 +47,7 @@ export function StopPicker({ budget, result, onPick }: Props) {
                 onClick={() => onPick(on ? null : b)}
                 className={`${chip} ${on ? chipOn : chipOff}`}
               >
-                {LABELS[b]}
+                {t(LABELS[b])}
               </button>
             );
           })}
@@ -53,8 +56,12 @@ export function StopPicker({ budget, result, onPick }: Props) {
       {budget !== null && result && (
         <p role="status" className="text-xs text-stone-600 dark:text-stone-400">
           {result.count === 0
-            ? `No sight near the road fits in ${LABELS[budget]}.`
-            : `Ticked the ${result.count === 1 ? "best stop" : `${result.count} best stops`} for ${LABELS[budget]}: about ${formatDuration(result.minutes)} with detours and visits.`}
+            ? t("stops.none", { time: t(LABELS[budget]) })
+            : t(result.count === 1 ? "stops.one" : "stops.many", {
+                n: result.count,
+                time: t(LABELS[budget]),
+                total: formatDuration(result.minutes),
+              })}
         </p>
       )}
     </div>

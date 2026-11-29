@@ -1,5 +1,7 @@
 "use client";
 
+import { useT } from "@/components/i18n/LangProvider";
+import { categoryWords } from "@/lib/placeWords";
 import { useEffect, useRef } from "react";
 import { useCrown } from "@/components/motion/useCrown";
 import { categoryStyle } from "@/lib/categories";
@@ -20,12 +22,13 @@ interface FiltersProps {
 
 /** "Top picks" or categories, as the planner's filters (docs/08, "Chips"). */
 export function NearbyFilters({ counts, topCount, selected, onSelectedChange }: FiltersProps) {
+  const t = useT();
   const top = selected.length === 0;
   return (
     // Phones: one row that scrolls sideways, so the places stay in view. Wider: wrap.
     <div
       role="group"
-      aria-label="Filter by category"
+      aria-label={t("near.filter")}
       className="-mx-4 flex [scrollbar-width:none] gap-1.5 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:pb-0 [&::-webkit-scrollbar]:hidden"
     >
       <button
@@ -34,7 +37,8 @@ export function NearbyFilters({ counts, topCount, selected, onSelectedChange }: 
         onClick={() => onSelectedChange([])}
         className={`${chip} ${top ? chipOn : chipOff}`}
       >
-        Top picks <span className="tabular font-mono text-xs opacity-70">{topCount}</span>
+        {t("near.topPicks")}{" "}
+        <span className="tabular font-mono text-xs opacity-70">{topCount}</span>
       </button>
       {counts.map(([category, count]) => {
         const on = selected.includes(category);
@@ -56,7 +60,8 @@ export function NearbyFilters({ counts, topCount, selected, onSelectedChange }: 
               className="h-2 w-2 rounded-full"
               style={{ backgroundColor: style.color }}
             />
-            {style.name} <span className="tabular font-mono text-xs opacity-70">{count}</span>
+            {categoryWords(t, category)}{" "}
+            <span className="tabular font-mono text-xs opacity-70">{count}</span>
           </button>
         );
       })}
@@ -75,6 +80,7 @@ interface ListProps {
 }
 
 export function NearbyList(props: ListProps) {
+  const t = useT();
   const { places, vehicle, month, activeId, hoverId, onSelect, onHover } = props;
   // Bring the active place into view, e.g. after its marker was tapped on the map.
   const list = useRef<HTMLOListElement>(null);
@@ -88,7 +94,7 @@ export function NearbyList(props: ListProps) {
   }, [activeId]);
 
   return (
-    <ol ref={list} aria-label="Places near you" className="flex flex-col">
+    <ol ref={list} aria-label={t("near.sheet")} className="flex flex-col">
       {places.map((p, i) => (
         <NearbyRow
           key={p.id}
