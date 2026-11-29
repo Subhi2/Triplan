@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { usePlacesAlong } from "@/components/place/usePlacesAlong";
 import { AddToCalendar } from "@/components/ui/AddToCalendar";
+import { useT } from "@/components/i18n/LangProvider";
+import type { MessageKey } from "@/lib/i18n";
 import { RoadReportForm } from "@/components/posts/RoadReportForm";
 import type { AlertsState } from "@/components/route/useRouteAlerts";
 import type { RoadReportsState } from "@/components/route/useRoadReports";
@@ -89,34 +91,34 @@ const FUEL_CATEGORIES = ["fuel"];
 /** What the fuel check says, for a petrol or an electric bike or car (G10). */
 const SUPPLY_WORDS = {
   petrol: {
-    title: "Fuel",
-    stop: "pump",
-    fill: "Fill at",
-    tank: "tank",
-    station: "fuel station",
-    stations: "fuel stations",
-    tankLabel: "Range on a full tank (km)",
-    mileage: "Mileage (km per litre)",
-    price: "Fuel price (₹ per litre)",
-    unit: "litres",
-    cost: "Fuel cost",
-    costHint: "Type your mileage and today's fuel price to work out the cost, one way.",
+    title: "fuel.title",
+    stop: "fuel.stop",
+    fill: "fuel.fill",
+    tank: "fuel.tank",
+    station: "fuel.station",
+    stations: "fuel.stations",
+    tankLabel: "fuel.tankLabel",
+    mileage: "fuel.mileage",
+    price: "fuel.price",
+    unit: "fuel.unit",
+    cost: "fuel.cost",
+    costHint: "fuel.costHint",
   },
   electric: {
-    title: "Charging",
-    stop: "charger",
-    fill: "Charge at",
-    tank: "battery",
-    station: "charging point",
-    stations: "charging points",
-    tankLabel: "Range on a full charge (km)",
-    mileage: "Efficiency (km per kWh)",
-    price: "Charging price (₹ per kWh)",
-    unit: "kWh",
-    cost: "Charging cost",
-    costHint: "Type your km per kWh and the charging price to work out the cost, one way.",
+    title: "charge.title",
+    stop: "charge.stop",
+    fill: "charge.fill",
+    tank: "charge.tank",
+    station: "charge.station",
+    stations: "charge.stations",
+    tankLabel: "charge.tankLabel",
+    mileage: "charge.mileage",
+    price: "charge.price",
+    unit: "charge.unit",
+    cost: "charge.cost",
+    costHint: "charge.costHint",
   },
-} as const;
+} as const satisfies Record<string, Record<string, MessageKey>>;
 /** A field's text for a stored number ("" when not set). */
 const numberText = (n: number | null) => (n === null ? "" : String(n));
 
@@ -163,6 +165,7 @@ const inputClass =
   "min-h-11 w-full rounded-md border border-stone-300 bg-white px-2 text-base md:min-h-0 md:py-1 md:text-sm dark:border-stone-700 dark:bg-stone-900";
 
 const RAIN_WORDS = { light: "Light rain", rain: "Rain", heavy: "Heavy rain" } as const;
+const RAIN_KEYS = { light: "rc.lightRain", rain: "rc.rain", heavy: "rc.heavyRain" } as const;
 const kmh = (ms: number) => Math.round(ms * 3.6);
 
 function pointWeather(p: WeatherPoint): string {
@@ -273,11 +276,16 @@ export function RideCheck({
   reports = { status: "idle" },
   postsOpen = false,
 }: Props) {
+  const tr = useT();
   // "My bike" (useMyBike keeps it): the fields hold what the rider types, and a value within its
   // limits (or an emptied field) is passed on. Values from outside (the account, a vehicle
   // switch) refill the fields.
   const electric = myBike.electric;
-  const words = SUPPLY_WORDS[electric ? "electric" : "petrol"];
+  const keys = SUPPLY_WORDS[electric ? "electric" : "petrol"];
+  const words = Object.fromEntries(Object.entries(keys).map(([k, key]) => [k, tr(key)])) as Record<
+    keyof typeof keys,
+    string
+  >;
   const rangeKm = myBike.rangeKm ?? (electric ? DEFAULT_EV_RANGE_KM : DEFAULT_RANGE_KM)[vehicle];
   const PRICE_LIMITS = priceLimits(electric);
   const [rangeText, setRangeText] = useState(String(rangeKm));
@@ -399,20 +407,24 @@ export function RideCheck({
       : null;
   const skyTitle =
     sky.level === "none"
-      ? "Weather: no forecast yet for that day (about 9 days ahead)"
+      ? tr("rc.weatherNone")
       : sky.level === "thunder"
-        ? `Weather: thunderstorms near ${sky.worst!.label} around ${at(sky.worst!)}`
+        ? tr("rc.weatherThunder", { place: sky.worst!.label, time: at(sky.worst!) })
         : sky.level === "dry"
-          ? `Weather: dry on the way${temps ? `, ${temps}` : ""}`
-          : `Weather: ${RAIN_WORDS[sky.level].toLowerCase()} near ${sky.worst!.label} around ${at(sky.worst!)}`;
+          ? `${tr("rc.weatherDry")}${temps ? `, ${temps}` : ""}`
+          : tr("rc.weatherRain", {
+              rain: tr(RAIN_KEYS[sky.level]).toLowerCase(),
+              place: sky.worst!.label,
+              time: at(sky.worst!),
+            });
   const skyShort =
     weather.status !== "ok" || sky.level === "none"
-      ? "Weather"
+      ? tr("rc.weather")
       : sky.level === "dry"
-        ? "Dry"
+        ? tr("rc.dry")
         : sky.level === "thunder"
-          ? "Thunder"
-          : RAIN_WORDS[sky.level];
+          ? tr("rc.thunder")
+          : tr(RAIN_KEYS[sky.level]);
 
   const rideAlerts =
     alerts.status === "ok" ? alertsForRide(alerts.alerts, departAt, route.durationMin) : [];
@@ -451,7 +463,7 @@ export function RideCheck({
           onClick={() => setOpen(!open)}
           className="flex min-h-11 w-full items-center gap-3 px-3 text-left md:min-h-10"
         >
-          <span>Ride check</span>
+          <span>{tr("rc.title")}</span>
           {!open && (
             // Wraps instead of cutting words off: with an alert there are four items, too many
             // for one line at 375 px. The alert count leads.
@@ -459,7 +471,8 @@ export function RideCheck({
               {/* Daylight, weather and night bans all hang on the start: say which one is used. */}
               {departAt && (
                 <span>
-                  Leaving <span className="tabular font-mono">{dayAndTime.format(departAt)}</span>
+                  {tr("rc.leaving")}{" "}
+                  <span className="tabular font-mono">{dayAndTime.format(departAt)}</span>
                 </span>
               )}
               {rideAlerts.length > 0 && (
@@ -468,7 +481,9 @@ export function RideCheck({
                     aria-hidden
                     className={`h-2 w-2 shrink-0 rounded-full ${DOT[alertsTone]}`}
                   />
-                  {rideAlerts.length === 1 ? "1 alert" : `${rideAlerts.length} alerts`}
+                  {rideAlerts.length === 1
+                    ? tr("rc.oneAlert")
+                    : tr("rc.alerts", { n: rideAlerts.length })}
                 </span>
               )}
               {(closedRule || neededRule) && (
@@ -478,7 +493,7 @@ export function RideCheck({
                     className={`h-2 w-2 shrink-0 rounded-full ${DOT[closedRule ? "bad" : "warn"]}`}
                   />
                   {closedRule
-                    ? "Closed at night"
+                    ? tr("rc.closedAtNight")
                     : neededRule!.verdict.state === "needs"
                       ? NEEDS[neededRule!.verdict.what]
                       : null}
@@ -486,11 +501,13 @@ export function RideCheck({
               )}
               <span className="inline-flex items-center gap-1">
                 <span aria-hidden className={`h-2 w-2 rounded-full ${DOT[fuelTone]}`} />
-                {gap ? `${words.title} gap ${Math.round(gap.km)} km` : words.title}
+                {gap ? tr("rc.gap", { title: words.title, km: Math.round(gap.km) }) : words.title}
               </span>
               <span className="inline-flex items-center gap-1">
                 <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${DOT[dayTone]}`} />
-                {daylight ? `Arrive ${fmtArrive(daylight.arriveAt)}` : "Daylight"}
+                {daylight
+                  ? tr("rc.arrive", { time: fmtArrive(daylight.arriveAt) })
+                  : tr("rc.daylight")}
               </span>
               <span className="inline-flex items-center gap-1">
                 <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${DOT[skyTone]}`} />
@@ -507,12 +524,16 @@ export function RideCheck({
         <div className="grid grid-cols-2 gap-3">
           {fixedDeparture ? (
             <div className="space-y-1">
-              <span className="block text-xs text-stone-600 dark:text-stone-400">Start</span>
+              <span className="block text-xs text-stone-600 dark:text-stone-400">
+                {tr("rc.start")}
+              </span>
               <p className="tabular py-2 font-mono text-sm font-semibold">{fixedDeparture}</p>
             </div>
           ) : (
             <label className="space-y-1">
-              <span className="block text-xs text-stone-600 dark:text-stone-400">Start</span>
+              <span className="block text-xs text-stone-600 dark:text-stone-400">
+                {tr("rc.start")}
+              </span>
               <input
                 type="datetime-local"
                 value={departure}
@@ -596,7 +617,7 @@ export function RideCheck({
           {supply.status === "error" && (
             <Check tone="muted" title={words.title}>
               <p className="text-stone-600 dark:text-stone-400">
-                Could not check {words.stations}.
+                {tr("rc.couldNotCheck", { things: words.stations })}
               </p>
             </Check>
           )}
@@ -605,37 +626,51 @@ export function RideCheck({
               tone={fuelTone}
               title={
                 verdict === "ok"
-                  ? `${words.title}: longest stretch without a ${words.stop} is ${Math.round(gap.km)} km`
+                  ? tr("rc.gapOk", { title: words.title, stop: words.stop, km: Math.round(gap.km) })
                   : verdict === "tight"
-                    ? `${words.title}: ${electric ? "charge" : "fill up"} before a ${Math.round(gap.km)} km stretch`
-                    : `${words.title}: ${Math.round(gap.km)} km without a ${words.stop}, more than your range`
+                    ? tr(electric ? "rc.gapTightCharge" : "rc.gapTightFuel", {
+                        title: words.title,
+                        km: Math.round(gap.km),
+                      })
+                    : tr("rc.gapShort", {
+                        title: words.title,
+                        stop: words.stop,
+                        km: Math.round(gap.km),
+                      })
               }
             >
               <p>
-                From {gap.from} (km {Math.round(gap.fromKm)}) to {gap.to} (km {Math.round(gap.toKm)}
-                ).{" "}
+                {tr("rc.fromTo", {
+                  from: gap.from,
+                  a: Math.round(gap.fromKm),
+                  to: gap.to,
+                  b: Math.round(gap.toKm),
+                })}{" "}
                 {verdict === "tight" &&
                   (electric
-                    ? `That is close to your ${rangeKm} km range: charge fully at ${gap.from}.`
-                    : `That is close to your ${rangeKm} km range: fill the tank at ${gap.from}.`)}
+                    ? tr("rc.tightCharge", { range: rangeKm, at: gap.from })
+                    : tr("rc.tightFuel", { range: rangeKm, at: gap.from }))}
                 {verdict === "short" &&
                   (electric
-                    ? `Your battery lasts about ${rangeKm} km: this road needs a charge on the way that we do not know of.`
-                    : `Your tank lasts about ${rangeKm} km: carry fuel or plan a detour to a pump.`)}
+                    ? tr("rc.shortCharge", { range: rangeKm })
+                    : tr("rc.shortFuel", { range: rangeKm }))}
               </p>
               {fuelPlan && fuelPlan.stops.length > 0 && (
                 <p>
                   <span className="font-bold">{words.fill} </span>
                   {fuelPlan.stops.map((s, i) => (
                     <span key={`${s.name}-${s.kmFromStart}`}>
-                      {i > 0 && ", then "}
+                      {i > 0 && tr("rc.then")}
                       {s.name}{" "}
                       <span className="tabular font-mono">(km {Math.round(s.kmFromStart)})</span>
                     </span>
                   ))}
                   {fuelPlan.strandedAtKm !== null
-                    ? `. After that no ${words.stop} is in reach before km ${Math.round(fuelPlan.strandedAtKm)}.`
-                    : `, keeping a quarter of the ${words.tank} spare.`}
+                    ? tr("rc.stranded", {
+                        stop: words.stop,
+                        km: Math.round(fuelPlan.strandedAtKm),
+                      })
+                    : tr("rc.spare", { tank: words.tank })}
                 </p>
               )}
               <p className="text-xs text-stone-600 dark:text-stone-400">
@@ -708,26 +743,28 @@ export function RideCheck({
           </Check>
 
           {vehicle === "bike" ? (
-            <Check tone="ok" title="No tolls: two-wheelers ride national highways free">
+            <Check tone="ok" title={tr("rc.noTollsBike")}>
               <p className="text-xs text-stone-600 dark:text-stone-400">
                 NHAI confirmed in June 2025 that two-wheelers stay exempt from highway tolls.
               </p>
             </Check>
           ) : tollsError ? (
-            <Check tone="muted" title="Tolls">
-              <p className="text-stone-600 dark:text-stone-400">Could not check toll plazas.</p>
+            <Check tone="muted" title={tr("rc.tolls")}>
+              <p className="text-stone-600 dark:text-stone-400">{tr("rc.tollsFailed")}</p>
             </Check>
           ) : tolls === null ? (
-            <Check tone="muted" title="Tolls">
-              <p className="text-stone-600 dark:text-stone-400">Checking toll plazas…</p>
+            <Check tone="muted" title={tr("rc.tolls")}>
+              <p className="text-stone-600 dark:text-stone-400">{tr("rc.tollsChecking")}</p>
             </Check>
           ) : (
             <Check
               tone={tolls.length > 0 ? "ok" : "muted"}
               title={
                 tolls.length === 0
-                  ? "Tolls: no toll plazas mapped on the route"
-                  : `Tolls: ${tolls.length} toll plaza${tolls.length === 1 ? "" : "s"} on the route`
+                  ? tr("rc.tollsNone")
+                  : tolls.length === 1
+                    ? tr("rc.tollsOne")
+                    : tr("rc.tollsMany", { n: tolls.length })
               }
             >
               {tolls.length > 0 && (
@@ -754,10 +791,10 @@ export function RideCheck({
               tone={dayTone}
               title={
                 daylight.verdict === "day"
-                  ? `Daylight: arrive about ${fmtArrive(daylight.arriveAt)}, before dark`
+                  ? tr("rc.dayOk", { time: fmtArrive(daylight.arriveAt) })
                   : daylight.verdict === "dusk"
-                    ? `Daylight: you arrive around sunset`
-                    : `Daylight: you would ride after dark`
+                    ? tr("rc.dayDusk")
+                    : tr("rc.dayDark")
               }
             >
               <p>
@@ -778,22 +815,18 @@ export function RideCheck({
                   the first stretch is ridden before dawn.
                 </p>
               )}
-              {daylight.longDay && daylight.verdict === "day" && (
-                <p>That is over 10 hours on the road: think about a night stop on the way.</p>
-              )}
+              {daylight.longDay && daylight.verdict === "day" && <p>{tr("rc.longDay")}</p>}
             </Check>
           )}
 
           {breaksError && (
-            <Check tone="muted" title="Breaks">
-              <p className="text-stone-600 dark:text-stone-400">Could not look for break stops.</p>
+            <Check tone="muted" title={tr("rc.breaks")}>
+              <p className="text-stone-600 dark:text-stone-400">{tr("rc.breaksFailed")}</p>
             </Check>
           )}
           {!breaksError && breaks === null && (
-            <Check tone="muted" title="Breaks">
-              <p className="text-stone-600 dark:text-stone-400">
-                Looking for a stop every 2 hours…
-              </p>
+            <Check tone="muted" title={tr("rc.breaks")}>
+              <p className="text-stone-600 dark:text-stone-400">{tr("rc.breaksLooking")}</p>
             </Check>
           )}
           {breaks && breaks.marks.length > 0 && (
@@ -801,8 +834,10 @@ export function RideCheck({
               tone={breaks.stops.length > 0 ? "ok" : "warn"}
               title={
                 breaks.stops.length > 0
-                  ? `Breaks: ${breaks.stops.length} stop${breaks.stops.length === 1 ? "" : "s"} along the way`
-                  : "Breaks: no food, coffee or fuel near the 2-hour marks"
+                  ? breaks.stops.length === 1
+                    ? tr("rc.breaksOne")
+                    : tr("rc.breaksMany", { n: breaks.stops.length })
+                  : tr("rc.breaksNone")
               }
             >
               {breaks.stops.length > 0 && (
@@ -847,8 +882,8 @@ export function RideCheck({
               tone="ok"
               title={
                 sunsets.length === 1
-                  ? `Sunset stop: ${sunsets[0]!.place.name}`
-                  : `Sunset stops: one for each of ${sunsets.length} days`
+                  ? tr("rc.sunsetOne", { place: sunsets[0]!.place.name })
+                  : tr("rc.sunsetMany", { n: sunsets.length })
               }
             >
               <ul aria-label="Sunset stops" className="space-y-1">
@@ -892,12 +927,12 @@ export function RideCheck({
             ruleChecks.map((c) => <RoadRuleLine key={c.rule.slug} check={c} departAt={departAt} />)}
 
           {(weather.status === "loading" || weather.status === "idle") && (
-            <Check tone="muted" title="Weather">
+            <Check tone="muted" title={tr("rc.weather")}>
               <p className="text-stone-600 dark:text-stone-400">Checking the forecast…</p>
             </Check>
           )}
           {weather.status === "error" && (
-            <Check tone="muted" title="Weather">
+            <Check tone="muted" title={tr("rc.weather")}>
               <p className="text-stone-600 dark:text-stone-400">Could not load the forecast.</p>
             </Check>
           )}
@@ -938,11 +973,9 @@ export function RideCheck({
           )}
 
           {(alerts.status === "loading" || alerts.status === "error") && (
-            <Check tone="muted" title="Official alerts">
+            <Check tone="muted" title={tr("rc.alertsTitle")}>
               <p className="text-stone-600 dark:text-stone-400">
-                {alerts.status === "loading"
-                  ? "Checking official alerts…"
-                  : "Could not load official alerts."}
+                {alerts.status === "loading" ? tr("rc.alertsChecking") : tr("rc.alertsFailed")}
               </p>
             </Check>
           )}
@@ -951,10 +984,10 @@ export function RideCheck({
               tone={alertsTone}
               title={
                 rideAlerts.length === 0
-                  ? "Official alerts: none on the way while you ride"
+                  ? tr("rc.alertsNone")
                   : rideAlerts.length === 1
                     ? `Official alert: ${rideAlerts[0]!.event.toLowerCase()} on the way`
-                    : `Official alerts: ${rideAlerts.length} on the way`
+                    : tr("rc.alertsMany", { n: rideAlerts.length })
               }
             >
               {rideAlerts.length > 0 && (
@@ -1020,20 +1053,21 @@ function RoadReports({
   /** Set when riders can post: shows "Report the road". */
   route: RouteOption | null;
 }) {
+  const tr = useT();
   const [now] = useState(() => Date.now());
   const list = reports.status === "ok" ? reports.reports : [];
   const tone: Tone =
     reports.status !== "ok" ? "muted" : list.some((r) => BLOCKING.has(r.kind)) ? "warn" : "ok";
   const title =
     reports.status === "loading"
-      ? "Road reports from riders: checking…"
+      ? tr("rr.checking")
       : reports.status === "error"
-        ? "Road reports from riders: could not load"
+        ? tr("rr.failed")
         : list.length === 0
-          ? "Road reports from riders: none in force"
+          ? tr("rr.none")
           : list.length === 1
             ? `Road report: ${ROAD_REPORT_LABELS[list[0]!.kind].toLowerCase()} at km ${Math.round(list[0]!.kmFromStart)}`
-            : `Road reports: ${list.length} on the way`;
+            : tr("rr.many", { n: list.length });
   return (
     <Check tone={tone} title={title}>
       {list.length > 0 && (

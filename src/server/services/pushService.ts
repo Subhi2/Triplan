@@ -28,8 +28,9 @@ export function notifyLater(task: () => Promise<unknown>): void {
 let configured = false;
 function configure() {
   if (configured) return;
+  // The subject must be https: or mailto:, so a local http address is sent as https.
   webpush.setVapidDetails(
-    siteUrl(),
+    siteUrl().replace(/^http:/, "https:"),
     process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!.trim(),
     process.env.VAPID_PRIVATE_KEY!.trim(),
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/i18n/LangProvider";
 import { useRef } from "react";
 import { CountUp } from "@/components/motion/CountUp";
 import { useCrown } from "@/components/motion/useCrown";
@@ -38,6 +39,7 @@ export function RouteCards({
   onRideThrough = null,
   isStop = () => false,
 }: Props) {
+  const tr = useT();
   const list = useRef<HTMLUListElement>(null);
   useCrown(list, "[data-route-card]", { axis: "y", radius: 130, lift: 5, shift: 4, grow: 0.012 });
   const picked = routes.find((r) => r.id === selectedId);
@@ -71,7 +73,7 @@ export function RouteCards({
                     {r.viaLabel}
                     {r.id === scenicId && (
                       <span className="bg-ghat-dark ml-2 inline-block rounded-full px-2 py-0.5 align-middle text-xs font-bold text-white dark:bg-orange-300 dark:text-stone-900">
-                        Scenic
+                        {tr("card.scenic")}
                       </span>
                     )}
                   </span>
@@ -146,6 +148,7 @@ function RouteFacts({
   climbM: number | undefined;
   delayMs: number;
 }) {
+  const tr = useT();
   const hairpins = curvature?.hairpins ?? 0;
   const twistyKm = curvature?.twistyKm ?? 0;
   const showClimb = climbM !== undefined && climbM >= 100;
@@ -166,7 +169,7 @@ function RouteFacts({
           data-scenic={scenic.score}
           title={`Scenic score: ghats and twisty road, and ${scenic.sights} viewpoints, waterfalls, passes, beaches, peaks and forts within 2 km`}
         >
-          Scenic <span className="tabular font-mono">{scenic.score}</span>
+          {tr("card.scenic")} <span className="tabular font-mono">{scenic.score}</span>
           <span className="text-stone-500 dark:text-stone-400">/10</span>
         </span>
       )}
@@ -179,7 +182,7 @@ function RouteFacts({
           )}
           <HairpinIcon />
           <CountUp value={hairpins} delayMs={delayMs} className="tabular font-mono" />{" "}
-          {hairpins === 1 ? "hairpin" : "hairpins"}
+          {hairpins === 1 ? tr("card.oneHairpin") : tr("card.hairpins")}
         </span>
       )}
       {twistyKm >= 5 && (
@@ -191,20 +194,20 @@ function RouteFacts({
             delayMs={delayMs}
             className="tabular font-mono"
           />{" "}
-          twisty
+          {tr("card.twisty")}
         </span>
       )}
       {showClimb && (
         <span
           className="text-stone-600 dark:text-stone-300"
-          title="Total climb"
+          title={tr("prof.climb")}
           data-climb={climbM}
         >
           {(scenic || hairpins > 0 || twistyKm >= 5) && <span aria-hidden>· </span>}
           <span className="tabular font-mono">
             ↑ <CountUp value={climbM} unit="metres" />
           </span>
-          <span className="sr-only"> of climbing</span>
+          <span className="sr-only"> {tr("card.ofClimbing")}</span>
         </span>
       )}
     </span>
@@ -227,16 +230,17 @@ function RideThrough({
   towns: { name: string; location: LngLat }[];
   onPick: (town: { name: string; location: LngLat }) => void;
 }) {
+  const tr = useT();
   if (towns.length === 0) return null;
   return (
     <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 px-1 text-sm">
-      <span className="text-stone-600 dark:text-stone-400">Ride through:</span>
+      <span className="text-stone-600 dark:text-stone-400">{tr("card.rideThrough")}</span>
       {towns.map((t) => (
         <button
           key={t.name}
           type="button"
           onClick={() => onPick(t)}
-          title={`Add ${t.name} as a stop, so the trip keeps to this road`}
+          title={tr("card.addStop", { place: t.name })}
           className="inline-flex min-h-11 items-center rounded-full border border-stone-300 px-3 font-bold hover:border-stone-500 md:min-h-8 dark:border-stone-600"
         >
           {t.name}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/i18n/LangProvider";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -21,6 +22,7 @@ type State =
  * is not kept.
  */
 export function AskRoute({ routeId }: { routeId: string }) {
+  const t = useT();
   const [question, setQuestion] = useState("");
   const [state, setState] = useState<State>({ status: "idle" });
 
@@ -36,12 +38,12 @@ export function AskRoute({ routeId }: { routeId: string }) {
         body: JSON.stringify({ routeId, question: q }),
       });
       const body = (await res.json().catch(() => ({}))) as Answer & { error?: string };
-      if (!res.ok) throw new Error(body.error ?? "Could not answer just now.");
+      if (!res.ok) throw new Error(body.error ?? t("ask.failed"));
       setState({ status: "done", question: q, answer: body });
     } catch (err) {
       setState({
         status: "error",
-        message: err instanceof Error ? err.message : "Could not answer just now.",
+        message: err instanceof Error ? err.message : t("ask.failed"),
       });
     }
   }
@@ -52,15 +54,15 @@ export function AskRoute({ routeId }: { routeId: string }) {
       className="flex flex-col gap-2 rounded-xl border border-stone-200 p-3 dark:border-stone-700"
     >
       <h3 id="ask-route" className="font-display text-[17px] font-bold tracking-tight">
-        Ask this route
+        {t("ask.title")}
       </h3>
       <form onSubmit={ask} className="flex gap-2">
         <input
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           maxLength={300}
-          aria-label="Your question about this route"
-          placeholder="Where can I stop for lunch after the ghat?"
+          aria-label={t("ask.label")}
+          placeholder={t("ask.placeholder")}
           className="min-h-11 min-w-0 flex-1 rounded-xl border border-stone-300 bg-(--surface) px-3 text-base md:min-h-10 md:text-sm dark:border-stone-700"
         />
         <button
@@ -68,7 +70,7 @@ export function AskRoute({ routeId }: { routeId: string }) {
           disabled={state.status === "busy" || question.trim().length < 3}
           className="bg-brand hover:bg-brand-dark inline-flex min-h-11 items-center rounded-xl px-4 font-bold text-white disabled:opacity-60 md:min-h-10"
         >
-          {state.status === "busy" ? "…" : "Ask"}
+          {state.status === "busy" ? "…" : t("ask.button")}
         </button>
       </form>
       <div aria-live="polite" className="flex flex-col gap-1 text-sm">
@@ -98,7 +100,7 @@ export function AskRoute({ routeId }: { routeId: string }) {
                 rel="noopener noreferrer"
                 className="text-xs underline"
               >
-                {r.title}: the official page
+                {t("ask.officialPage", { rule: r.title })}
               </a>
             ))}
           </>
@@ -109,10 +111,7 @@ export function AskRoute({ routeId }: { routeId: string }) {
           </p>
         )}
       </div>
-      <p className="text-xs text-stone-600 dark:text-stone-400">
-        Answered by AI from this route&apos;s places, road rules and stops only. Your question is
-        not kept.
-      </p>
+      <p className="text-xs text-stone-600 dark:text-stone-400">{t("ask.note")}</p>
     </section>
   );
 }

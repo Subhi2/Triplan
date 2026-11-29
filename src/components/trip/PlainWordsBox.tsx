@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/i18n/LangProvider";
 import { useState, type FormEvent } from "react";
 import type { LngLat } from "@/lib/geo";
 import { trackEvent } from "@/lib/track";
@@ -21,6 +22,7 @@ type State =
  * set; the text goes to the AI provider to be read and is not stored.
  */
 export function PlainWordsBox({ near }: { near: LngLat }) {
+  const t = useT();
   const [text, setText] = useState("");
   const [state, setState] = useState<State>({ status: "idle" });
 
@@ -48,7 +50,7 @@ export function PlainWordsBox({ near }: { near: LngLat }) {
     } catch (err) {
       setState({
         status: "error",
-        message: err instanceof Error ? err.message : "Couldn't plan that",
+        message: err instanceof Error ? err.message : t("words.failed"),
       });
     }
   }
@@ -59,18 +61,18 @@ export function PlainWordsBox({ near }: { near: LngLat }) {
       className="flex flex-col gap-2 rounded-2xl border border-stone-200 bg-(--surface) p-3 dark:border-stone-700"
     >
       <h2 id="plain-words" className="font-display text-[17px] font-bold tracking-tight">
-        Or say it in plain words
+        {t("words.title")}
       </h2>
       <form onSubmit={(e) => void plan(e)} className="flex gap-2">
         <label htmlFor="plain-words-text" className="sr-only">
-          Describe your ride
+          {t("words.label")}
         </label>
         <input
           id="plain-words-text"
           value={text}
           onChange={(e) => setText(e.target.value)}
           maxLength={300}
-          placeholder="Describe your ride: days, where from, what to see"
+          placeholder={t("words.placeholder")}
           className="field-glow min-h-12 min-w-0 flex-1 rounded-xl border border-stone-300 bg-stone-50 px-3 text-base md:min-h-11 dark:border-stone-600 dark:bg-stone-800"
         />
         <button
@@ -78,11 +80,11 @@ export function PlainWordsBox({ near }: { near: LngLat }) {
           disabled={state.status === "busy" || text.trim().length < 3}
           className="lift bg-brand min-h-12 shrink-0 rounded-xl px-4 font-bold text-white disabled:opacity-50 md:min-h-11"
         >
-          {state.status === "busy" ? "Planning…" : "Plan it"}
+          {state.status === "busy" ? t("words.planning") : t("words.planIt")}
         </button>
       </form>
       {state.status === "idle" && (
-        <ul className="flex flex-wrap gap-1.5" aria-label="Examples">
+        <ul className="flex flex-wrap gap-1.5" aria-label={t("words.examples")}>
           {EXAMPLES.map((ex) => (
             <li key={ex}>
               <button

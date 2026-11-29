@@ -1,5 +1,6 @@
 "use client";
 
+import { useLang, useT } from "@/components/i18n/LangProvider";
 import { useEffect, useState } from "react";
 import type { LngLat } from "@/lib/geo";
 import type { PackingItem } from "@/lib/packing";
@@ -20,6 +21,8 @@ interface Props {
  * what every ride needs, to tick off. A saved trip keeps the ticks; otherwise they last the visit.
  */
 export function PackingList({ placeIds, month, destination, saved }: Props) {
+  const t = useT();
+  const lang = useLang();
   const [items, setItems] = useState<PackingItem[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [ticked, setTicked] = useState<Set<string>>(() => new Set(saved?.packing ?? []));
@@ -76,7 +79,7 @@ export function PackingList({ placeIds, month, destination, saved }: Props) {
         >
           ›
         </span>
-        What to pack
+        {t("pack.title")}
         {items && (
           <span className="tabular font-mono text-xs font-normal text-stone-600 dark:text-stone-400">
             {done}/{items.length}
@@ -103,8 +106,13 @@ export function PackingList({ placeIds, month, destination, saved }: Props) {
                     </span>
                     {item.for.length > 0 && (
                       <span className="block text-xs text-stone-600 dark:text-stone-400">
-                        For {item.for.slice(0, 3).join(", ")}
-                        {item.for.length > 3 ? ` and ${item.for.length - 3} more` : ""}
+                        {t("pack.for", {
+                          places:
+                            item.for.slice(0, 3).join(", ") +
+                            (item.for.length > 3
+                              ? ` ${t("pack.andMore", { n: item.for.length - 3 })}`
+                              : ""),
+                        })}
                       </span>
                     )}
                   </span>
@@ -113,11 +121,10 @@ export function PackingList({ placeIds, month, destination, saved }: Props) {
             ))}
           </ul>
           <p className="pb-1 text-xs text-stone-600 dark:text-stone-400">
-            For a ride in {new Date(2000, month - 1, 1).toLocaleString("en-IN", { month: "long" })},
-            from the places you picked.{" "}
-            {savedId && token
-              ? "Your ticks are kept with this trip."
-              : "Save the trip to keep your ticks."}
+            {t("pack.note", {
+              month: new Date(2000, month - 1, 1).toLocaleString(`${lang}-IN`, { month: "long" }),
+            })}{" "}
+            {savedId && token ? t("pack.kept") : t("pack.saveToKeep")}
           </p>
         </>
       )}

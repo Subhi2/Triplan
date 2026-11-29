@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/i18n/LangProvider";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { totalsByYear, yearCardPath, type RideLogEntry } from "@/lib/rideLog";
@@ -13,6 +14,7 @@ const today = () => new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD in the
  * totals by year and a year card to share (numbers only, no nickname). No leaderboard.
  */
 export function MyRides() {
+  const t = useT();
   const [entries, setEntries] = useState<RideLogEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -21,14 +23,14 @@ export function MyRides() {
   const load = useCallback(() => {
     communityFetch<{ entries: RideLogEntry[] }>("/api/me/log")
       .then((r) => setEntries(r.entries))
-      .catch(() => setError("Could not load your rides."));
-  }, []);
+      .catch(() => setError(t("log.loadFailed")));
+  }, [t]);
   useEffect(load, [load]);
 
   async function add(e: React.FormEvent) {
     e.preventDefault();
     const km = Number(form.km);
-    if (!form.title.trim() || !(km > 0)) return setError("Give the ride a name and its km.");
+    if (!form.title.trim() || !(km > 0)) return setError(t("log.needNameKm"));
     try {
       await communityFetch("/api/me/log", {
         method: "POST",
@@ -44,7 +46,7 @@ export function MyRides() {
       setError(null);
       load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not log the ride.");
+      setError(err instanceof Error ? err.message : t("log.addFailed"));
     }
   }
 
@@ -53,7 +55,7 @@ export function MyRides() {
       await communityFetch("/api/me/log", { method: "DELETE", body: { id } });
       load();
     } catch {
-      setError("Could not remove it.");
+      setError(t("log.removeFailed"));
     }
   }
 
@@ -61,16 +63,17 @@ export function MyRides() {
   return (
     <section aria-labelledby="my-rides" className={`${card} flex flex-col gap-3`}>
       <h2 id="my-rides" className="font-display text-xl font-bold">
-        My rides
+        {t("log.title")}
       </h2>
       {years.length > 0 && (
-        <ul className="flex flex-col gap-1.5" aria-label="Totals by year">
+        <ul className="flex flex-col gap-1.5" aria-label={t("log.totals")}>
           {years.map((y) => (
             <li key={y.year} className="flex flex-wrap items-baseline gap-x-3">
               <span className="font-bold">{y.year}</span>
               <span className="tabular font-mono text-sm">
-                {y.rides} {y.rides === 1 ? "ride" : "rides"} · {y.km.toLocaleString("en-IN")} km
-                {y.hairpins > 0 ? ` · ${y.hairpins} hairpins` : ""}
+                {y.rides === 1 ? t("log.oneRide") : t("log.rides", { n: y.rides })} ·{" "}
+                {y.km.toLocaleString("en-IN")} km
+                {y.hairpins > 0 ? ` · ${t("log.hairpins", { n: y.hairpins })}` : ""}
               </span>
               <a
                 href={yearCardPath(y)}
@@ -78,17 +81,13 @@ export function MyRides() {
                 rel="noopener"
                 className="text-brand-dark inline-flex min-h-11 items-center text-sm font-bold underline md:min-h-0 dark:text-teal-300"
               >
-                Year card
+                {t("log.yearCard")}
               </a>
             </li>
           ))}
         </ul>
       )}
-      {entries && entries.length === 0 && (
-        <p className={muted}>
-          Rides you log, and famous rides you mark ridden, show here with your totals for the year.
-        </p>
-      )}
+      {entries && entries.length === 0 && <p className={muted}>{t("log.empty")}</p>}
       {entries && entries.length > 0 && (
         <ol className="flex flex-col divide-y divide-stone-200 dark:divide-stone-800">
           {entries.slice(0, 50).map((e) => (
@@ -108,7 +107,7 @@ export function MyRides() {
                   onClick={() => void remove(e.id)}
                   className="text-brand-dark ml-auto inline-flex min-h-11 items-center text-xs font-bold hover:underline md:min-h-0 dark:text-teal-300"
                 >
-                  Remove
+                  {t("log.remove")}
                 </button>
               )}
             </li>
@@ -116,19 +115,19 @@ export function MyRides() {
         </ol>
       )}
       {adding ? (
-        <form onSubmit={add} className="grid grid-cols-2 gap-2" aria-label="Log a ride">
+        <form onSubmit={add} className="grid grid-cols-2 gap-2" aria-label={t("log.logRide")}>
           <label className={`${label} col-span-2`}>
-            Ride
+            {t("log.ride")}
             <input
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
               maxLength={120}
-              placeholder="Where you rode, start to end"
+              placeholder={t("log.ridePlaceholder")}
               className={field}
             />
           </label>
           <label className={label}>
-            Day
+            {t("log.day")}
             <input
               type="date"
               value={form.riddenOn}
@@ -138,7 +137,7 @@ export function MyRides() {
             />
           </label>
           <label className={label}>
-            Km
+            {t("log.km")}
             <input
               type="number"
               inputMode="decimal"
@@ -149,7 +148,7 @@ export function MyRides() {
             />
           </label>
           <label className={label}>
-            Hairpins (optional)
+            {t("log.hairpinsOptional")}
             <input
               type="number"
               inputMode="numeric"
@@ -161,10 +160,10 @@ export function MyRides() {
           </label>
           <div className="col-span-2 flex gap-2">
             <button type="submit" className={primaryButton}>
-              Log it
+              {t("log.logIt")}
             </button>
             <button type="button" onClick={() => setAdding(false)} className={secondaryButton}>
-              Cancel
+              {t("near.cancel")}
             </button>
           </div>
         </form>
@@ -174,7 +173,7 @@ export function MyRides() {
           onClick={() => setAdding(true)}
           className={`${secondaryButton} self-start`}
         >
-          Log a ride
+          {t("log.logRide")}
         </button>
       )}
       {error && (

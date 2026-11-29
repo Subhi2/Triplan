@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/i18n/LangProvider";
 import { useEffect, useState } from "react";
 import { communityFetch } from "./riderSession";
 import { card, muted, secondaryButton } from "./ui";
@@ -21,6 +22,7 @@ type State = "unsupported" | "off" | "on" | "busy" | "blocked";
  * push (iPhones: only once the site is added to the home screen).
  */
 export function PushToggle() {
+  const t = useT();
   const [state, setState] = useState<State>("unsupported");
   const [iphone, setIphone] = useState(false);
 
@@ -73,20 +75,13 @@ export function PushToggle() {
   return (
     <section aria-labelledby="notices" className={`${card} flex flex-col gap-2`}>
       <h2 id="notices" className="font-display text-xl font-bold">
-        Notices on this device
+        {t("push.title")}
       </h2>
-      <p className={muted}>
-        When someone asks to join your ride or club, when a host lets you in, and when a ride is
-        called off or moved. Only the ride or club name: never a meeting point.
-      </p>
+      <p className={muted}>{t("push.about")}</p>
       {state === "unsupported" ? (
-        <p className={muted}>
-          {iphone
-            ? "On an iPhone, add this site to your home screen first, then open it from there."
-            : "This browser cannot show notices."}
-        </p>
+        <p className={muted}>{iphone ? t("push.iphone") : t("push.unsupported")}</p>
       ) : state === "blocked" ? (
-        <p className={muted}>Notices are blocked for this site in the browser&apos;s settings.</p>
+        <p className={muted}>{t("push.blocked")}</p>
       ) : (
         <button
           type="button"
@@ -94,7 +89,7 @@ export function PushToggle() {
           onClick={() => void (state === "on" ? turnOff() : turnOn())}
           className={`${secondaryButton} self-start`}
         >
-          {state === "on" ? "Turn notices off" : "Turn notices on"}
+          {state === "on" ? t("push.off") : t("push.on")}
         </button>
       )}
     </section>

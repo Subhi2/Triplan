@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useT } from "@/components/i18n/LangProvider";
 import {
   helplines,
   SAFETY_KINDS,
@@ -62,12 +63,13 @@ function Helplines({
  * and pins them on the map.
  */
 export function SafetyStops({ state, selected, onSelect, nationalKm, position }: Props) {
+  const t = useT();
   const [showAll, setShowAll] = useState(false);
   const [open, setOpen] = useState(false);
   if (state.status === "idle") return null;
   const heading = (
     <h3 id="safety-heading" className="font-display text-[17px] font-bold tracking-tight">
-      Safety on the way
+      {t("safety.title")}
     </h3>
   );
   if (state.status !== "ok") {
@@ -76,7 +78,7 @@ export function SafetyStops({ state, selected, onSelect, nationalKm, position }:
         {heading}
         <Helplines nationalKm={nationalKm} position={position} />
         {state.status === "error" ? (
-          <RetryAlert quiet message="Could not load safety stops." onRetry={state.retry} />
+          <RetryAlert quiet message={t("safety.loadFailed")} onRetry={state.retry} />
         ) : (
           <div aria-hidden className="shimmer h-10 rounded-xl" />
         )}
@@ -90,9 +92,7 @@ export function SafetyStops({ state, selected, onSelect, nationalKm, position }:
       <section aria-labelledby="safety-heading" className="flex flex-col gap-2">
         {heading}
         <Helplines nationalKm={nationalKm} position={position} />
-        <p className="text-xs text-stone-600 dark:text-stone-400">
-          No hospitals, police, ATMs or repair shops are mapped within 3 km of this road.
-        </p>
+        <p className="text-xs text-stone-600 dark:text-stone-400">{t("safety.none")}</p>
       </section>
     );
   }
@@ -121,18 +121,18 @@ export function SafetyStops({ state, selected, onSelect, nationalKm, position }:
             >
               ›
             </span>
-            Safety on the way
+            {t("safety.title")}
             {/* The fact a rider needs, not a total: how far the road goes without a hospital. */}
             <span className="text-xs font-normal text-stone-600 dark:text-stone-400">
               {summary.counts.hospital > 0 ? (
                 <>
-                  longest gap without a hospital{" "}
+                  {t("safety.hospitalGap")}{" "}
                   <span className="tabular font-mono">
                     {Math.round(summary.longestGap.hospital.km)} km
                   </span>
                 </>
               ) : (
-                "no hospital near the road"
+                t("safety.noHospital")
               )}
             </span>
           </button>
@@ -202,8 +202,8 @@ export function SafetyStops({ state, selected, onSelect, nationalKm, position }:
                     </span>
                     <span className="text-xs text-stone-600 dark:text-stone-400">
                       {p.detourKm <= 0.5
-                        ? "On the road"
-                        : `${p.detourKm.toFixed(1)} km off the road`}
+                        ? t("safety.onTheRoad")
+                        : t("safety.offTheRoad", { km: p.detourKm.toFixed(1) })}
                     </span>
                   </span>
                   {tel && (
@@ -211,7 +211,7 @@ export function SafetyStops({ state, selected, onSelect, nationalKm, position }:
                       href={tel}
                       className="text-brand-dark inline-flex min-h-11 shrink-0 items-center rounded-lg px-2 font-bold hover:underline md:min-h-0 dark:text-teal-300"
                     >
-                      Call
+                      {t("safety.call")}
                     </a>
                   )}
                 </li>

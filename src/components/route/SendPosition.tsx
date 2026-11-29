@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/i18n/LangProvider";
 import { useState } from "react";
 import { positionLinks, positionMessage, type PositionContext } from "@/lib/safety";
 
@@ -15,11 +16,12 @@ type State =
  * on the phone: it goes only to whoever the rider sends it to, never to our server.
  */
 export function SendPosition({ context }: { context?: PositionContext }) {
+  const t = useT();
   const [state, setState] = useState<State>({ status: "idle" });
 
   function locate() {
     if (!window.isSecureContext || !("geolocation" in navigator)) {
-      setState({ status: "error", message: "This browser can't share your position here." });
+      setState({ status: "error", message: t("sos.noBrowser") });
       return;
     }
     setState({ status: "locating" });
@@ -36,10 +38,7 @@ export function SendPosition({ context }: { context?: PositionContext }) {
       (err) =>
         setState({
           status: "error",
-          message:
-            err.code === 1
-              ? "Location is off for this site: turn it on, or call 112."
-              : "Couldn't find your position. Try again, or call 112.",
+          message: err.code === 1 ? t("sos.locationOff") : t("sos.notFound"),
         }),
       // Exact this time: it is for someone coming to help.
       { enableHighAccuracy: true, timeout: 20_000, maximumAge: 30_000 },
@@ -58,10 +57,10 @@ export function SendPosition({ context }: { context?: PositionContext }) {
             rel="noopener"
             className={`${chip} border-brand text-brand-dark dark:text-teal-300`}
           >
-            Send on WhatsApp
+            {t("sos.whatsapp")}
           </a>
           <a href={state.sms} className={`${chip} border-stone-300 dark:border-stone-600`}>
-            Send by SMS
+            {t("sos.sms")}
           </a>
         </>
       ) : (
@@ -71,7 +70,7 @@ export function SendPosition({ context }: { context?: PositionContext }) {
           disabled={state.status === "locating"}
           className={`${chip} border-stone-300 hover:bg-stone-100 disabled:opacity-70 dark:border-stone-600 dark:hover:bg-stone-800`}
         >
-          {state.status === "locating" ? "Finding you…" : "Send my position"}
+          {state.status === "locating" ? t("sos.finding") : t("sos.send")}
         </button>
       )}
       {state.status === "error" && (

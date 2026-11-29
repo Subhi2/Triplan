@@ -4,8 +4,11 @@ import { MePanel } from "@/components/community/MePanel";
 import { RiderProvider } from "@/components/community/RiderGate";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteNav } from "@/components/site/SiteNav";
+import { LangProvider } from "@/components/i18n/LangProvider";
 import { communityEnabled } from "@/lib/community/enabled";
+import { translate } from "@/lib/i18n";
 import { SITE_NAME } from "@/lib/site";
+import { langFromCookie } from "@/server/lang";
 import { rideBadgeData } from "@/server/services/rideService";
 
 export const metadata: Metadata = {
@@ -21,13 +24,18 @@ export default async function MePage({ searchParams }: Props) {
   const linkFailed = (await searchParams).link === "failed";
   // Badges need every ride's region and tier; without the database the summary just hides.
   const badgeRides = await rideBadgeData().catch(() => []);
+  const lang = await langFromCookie();
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6">
       <SiteNav current="/me" />
-      <h1 className="font-display text-3xl font-extrabold tracking-tight md:text-4xl">Me</h1>
-      <RiderProvider>
-        <MePanel linkFailed={linkFailed} badgeRides={badgeRides} />
-      </RiderProvider>
+      <h1 className="font-display text-3xl font-extrabold tracking-tight md:text-4xl">
+        {translate(lang, "me.title")}
+      </h1>
+      <LangProvider lang={lang}>
+        <RiderProvider>
+          <MePanel linkFailed={linkFailed} badgeRides={badgeRides} />
+        </RiderProvider>
+      </LangProvider>
       <SiteFooter />
     </main>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/i18n/LangProvider";
 import { categoryStyle } from "@/lib/categories";
 import { shortCredit } from "@/lib/media";
 import { formatDuration, formatKm } from "@/lib/format";
@@ -35,6 +36,7 @@ const STAGGERED_ROWS = 10;
  * decides whether to go. Without road times it leads with the straight-line km instead.
  */
 export function NearbyRow(props: Props) {
+  const t = useT();
   const { place, vehicle, active, highlighted, onSelect, onHover } = props;
   const cat = categoryStyle(place.category);
   const time = place.rideMin !== null ? formatRideShort(place.rideMin) : null;
@@ -101,12 +103,12 @@ export function NearbyRow(props: Props) {
               <span className="tabular font-mono text-xs">{distance}</span>
               {inSeason && (
                 <span className="bg-brand-tint text-brand-dark rounded-full px-2 text-xs font-bold dark:bg-teal-950 dark:text-teal-200">
-                  In season
+                  {t("near.inSeason")}
                 </span>
               )}
               {place.trending && (
                 <span className="text-ghat-dark rounded-full bg-orange-100 px-2 text-xs font-bold dark:bg-orange-950 dark:text-orange-300">
-                  Trending
+                  {t("near.trending")}
                 </span>
               )}
             </span>
@@ -149,7 +151,7 @@ export function NearbyRow(props: Props) {
         target="_blank"
         rel="noopener noreferrer nofollow"
         aria-label={`Open ${place.name} in Google Maps`}
-        title="Open in Google Maps"
+        title={t("bar.openInMaps")}
         onClick={() => trackEvent("google_maps")}
         className="flex h-11 w-11 shrink-0 items-center justify-center self-center"
       >

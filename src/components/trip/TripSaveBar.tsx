@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/i18n/LangProvider";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ShareButtons } from "@/components/site/ShareButtons";
@@ -56,6 +57,7 @@ const link =
  * with the link can open it and save a copy. Every trip opened here joins this device's list.
  */
 export function TripSaveBar({ saved, plan, defaultTitle, onSaved }: Props) {
+  const tr = useT();
   const [mode, setMode] = useState<Mode>("idle");
   const [title, setTitle] = useState("");
   const [busy, setBusy] = useState(false);
@@ -89,7 +91,7 @@ export function TripSaveBar({ saved, plan, defaultTitle, onSaved }: Props) {
       setNotice(done);
     } catch (err) {
       if (err instanceof NotYoursError) setCanEdit(false);
-      setError(err instanceof Error ? err.message : "Could not save the trip");
+      setError(err instanceof Error ? err.message : tr("save.failed"));
     } finally {
       setBusy(false);
     }
@@ -109,20 +111,17 @@ export function TripSaveBar({ saved, plan, defaultTitle, onSaved }: Props) {
     if (mode === "renaming" && saved) {
       void run(
         () => send(`/api/trips/${saved.id}`, "PATCH", { title: t }, tripToken(saved.id)),
-        "Renamed.",
+        tr("save.renamed"),
       );
     } else if (plan) {
-      void run(
-        () => send("/api/trips", "POST", { title: t, ...plan }),
-        "Saved. Anyone with the link can open this trip; only this device can change it.",
-      );
+      void run(() => send("/api/trips", "POST", { title: t, ...plan }), tr("save.savedNote"));
     }
   }
 
   const shareButtons = (
     <ShareButtons
       title={saved?.title ?? defaultTitle}
-      text={`${tripHeadline((plan?.stops ?? saved?.stops ?? []).map((s) => s.label))} · places along the route`}
+      text={`${tripHeadline((plan?.stops ?? saved?.stops ?? []).map((s) => s.label))} · ${tr("save.placesAlong")}`}
       // Before saving (or with changes), the planner link, which holds the whole trip.
       path={saved && !changed ? `/trips/${saved.id}` : undefined}
       linkClassName={link}
@@ -132,13 +131,13 @@ export function TripSaveBar({ saved, plan, defaultTitle, onSaved }: Props) {
 
   return (
     <section
-      aria-label="Saved trip"
+      aria-label={tr("save.savedTrip")}
       className="space-y-2 rounded-lg border border-stone-200 p-3 text-sm dark:border-stone-700"
     >
       {mode !== "idle" ? (
         <form onSubmit={submitTitle} className="flex flex-wrap items-center gap-2">
           <input
-            aria-label="Trip name"
+            aria-label={tr("save.tripName")}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             maxLength={120}
@@ -147,14 +146,14 @@ export function TripSaveBar({ saved, plan, defaultTitle, onSaved }: Props) {
             className="min-h-11 min-w-40 flex-1 rounded-md border border-stone-300 bg-white px-2 text-base md:min-h-0 md:py-1 md:text-sm dark:border-stone-700 dark:bg-stone-900"
           />
           <button type="submit" disabled={busy || !title.trim()} className={primary}>
-            {busy ? "Saving…" : mode === "renaming" ? "Rename" : "Save"}
+            {busy ? tr("save.saving") : mode === "renaming" ? tr("save.rename") : tr("save.save")}
           </button>
           <button type="button" onClick={() => setMode("idle")} className={link}>
-            Cancel
+            {tr("near.cancel")}
           </button>
           {mode === "naming" && (
             <p className="w-full text-xs text-stone-600 dark:text-stone-400">
-              Anyone with the link can open it. Only this device can rename or change it.
+              {tr("save.anyoneNote")}
             </p>
           )}
         </form>
@@ -162,7 +161,9 @@ export function TripSaveBar({ saved, plan, defaultTitle, onSaved }: Props) {
         <>
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
             <p className="min-w-0">
-              <span className="text-stone-600 dark:text-stone-400">Saved trip: </span>
+              <span className="text-stone-600 dark:text-stone-400">
+                {tr("save.savedTripLabel")}{" "}
+              </span>
               <span className="font-semibold">{saved.title}</span>
             </p>
             <div className="flex gap-3">
@@ -172,7 +173,7 @@ export function TripSaveBar({ saved, plan, defaultTitle, onSaved }: Props) {
                   onClick={() => startNaming("renaming", saved.title)}
                   className={link}
                 >
-                  Rename
+                  {tr("save.rename")}
                 </button>
               ) : (
                 !changed && (
@@ -181,63 +182,59 @@ export function TripSaveBar({ saved, plan, defaultTitle, onSaved }: Props) {
                     onClick={() => startNaming("naming", saved.title)}
                     className={link}
                   >
-                    Save a copy
+                    {tr("save.copy")}
                   </button>
                 )
               )}
               {shareButtons}
               {communityEnabled && !changed && (
                 <Link href={`/group-rides/new?trip=${saved.id}`} className={link}>
-                  Host a group ride
+                  {tr("save.host")}
                 </Link>
               )}
             </div>
           </div>
           {changed && !canEdit && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <span className="text-amber-800 dark:text-amber-400">
-                Changed. This trip was saved on another device.
-              </span>
+              <span className="text-amber-800 dark:text-amber-400">{tr("save.otherDevice")}</span>
               <button
                 type="button"
                 onClick={() => startNaming("naming", saved.title)}
                 className={primary}
               >
-                Save as my trip
+                {tr("save.asMine")}
               </button>
             </div>
           )}
           {changed && canEdit && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <span className="text-amber-800 dark:text-amber-400">Changes not saved.</span>
+              <span className="text-amber-800 dark:text-amber-400">{tr("save.notSaved")}</span>
               <button
                 type="button"
                 disabled={busy}
                 onClick={() =>
                   void run(
                     () => send(`/api/trips/${saved.id}`, "PATCH", { plan }, tripToken(saved.id)),
-                    "Changes saved.",
+                    tr("save.changesSaved"),
                   )
                 }
                 className={primary}
               >
-                {busy ? "Saving…" : "Save changes"}
+                {busy ? tr("save.saving") : tr("save.saveChanges")}
               </button>
               <button
                 type="button"
                 onClick={() => startNaming("naming", saved.title)}
                 className={link}
               >
-                Save as new trip
+                {tr("save.asNew")}
               </button>
             </div>
           )}
         </>
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <span className="text-stone-600 dark:text-stone-400">
-            Keep this trip to reopen or share.
-          </span>
+          <span className="text-stone-600 dark:text-stone-400">{tr("save.keep")}</span>
           <div className="flex items-center gap-3">
             {plan && shareButtons}
             <button
@@ -246,7 +243,7 @@ export function TripSaveBar({ saved, plan, defaultTitle, onSaved }: Props) {
               onClick={() => startNaming("naming", defaultTitle)}
               className={primary}
             >
-              Save trip
+              {tr("save.trip")}
             </button>
           </div>
         </div>

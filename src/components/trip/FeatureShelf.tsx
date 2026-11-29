@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/i18n/LangProvider";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { communityEnabled } from "@/lib/community/enabled";
@@ -18,6 +19,7 @@ interface Props {
  * from the first screen instead of only in the Menu.
  */
 export function FeatureShelf({ vehicle, onRideOpened }: Props) {
+  const t = useT();
   // The trips saved on this phone, counted after load (localStorage is not on the server).
   const [tripCount, setTripCount] = useState(0);
   useEffect(() => setTripCount(deviceTripIds().length), []);
@@ -25,31 +27,31 @@ export function FeatureShelf({ vehicle, onRideOpened }: Props) {
   return (
     <section aria-labelledby="shelf-heading" className="flex flex-col gap-2">
       <h2 id="shelf-heading" className="font-display text-[17px] font-bold tracking-tight">
-        Or start another way
+        {t("shelf.title")}
       </h2>
       <ul className="grid grid-cols-2 gap-2">
         <li>
           <Link href={`/nearby?v=${vehicle}`} className={SHELF_TILE}>
-            <span className="font-bold">Near me</span>
+            <span className="font-bold">{t("near.title")}</span>
             <span className="text-xs text-stone-600 dark:text-stone-400">
-              Places worth a ride from where you are
+              {t("shelf.nearText")}
             </span>
           </Link>
         </li>
         <li>
           <Link href="/rides" className={SHELF_TILE}>
-            <span className="font-bold">Famous rides</span>
+            <span className="font-bold">{t("shelf.rides")}</span>
             <span className="text-xs text-stone-600 dark:text-stone-400">
-              Well-known roads, ready to plan
+              {t("shelf.ridesText")}
             </span>
           </Link>
         </li>
         {communityEnabled && (
           <li>
             <Link href="/group-rides" className={SHELF_TILE}>
-              <span className="font-bold">Ride with a group</span>
+              <span className="font-bold">{t("shelf.group")}</span>
               <span className="text-xs text-stone-600 dark:text-stone-400">
-                Join a group ride or a club
+                {t("shelf.groupText")}
               </span>
             </Link>
           </li>

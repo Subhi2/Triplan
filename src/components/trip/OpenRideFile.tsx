@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/i18n/LangProvider";
 import { useRef, useState } from "react";
 import { readRideFile } from "@/lib/rideFile";
 import type { RouteOption } from "@/lib/trip";
@@ -43,6 +44,7 @@ export async function uploadRideFile(
 }
 
 export function OpenRideFile({ onOpened, variant = "link" }: Props) {
+  const t = useT();
   const input = useRef<HTMLInputElement>(null);
   const [state, setState] = useState<State>({ status: "idle" });
 
@@ -50,7 +52,10 @@ export function OpenRideFile({ onOpened, variant = "link" }: Props) {
     setState({ status: "busy" });
     const result = await uploadRideFile(file);
     if ("error" in result) {
-      setState({ status: "error", message: result.error });
+      setState({
+        status: "error",
+        message: result.error === "Could not open the ride." ? t("file.failed") : result.error,
+      });
       return;
     }
     setState({ status: "idle" });
@@ -81,11 +86,9 @@ export function OpenRideFile({ onOpened, variant = "link" }: Props) {
           className={SHELF_TILE}
         >
           <span className="font-bold">
-            {state.status === "busy" ? "Opening the ride…" : "Open a ride you did"}
+            {state.status === "busy" ? t("file.opening") : t("file.tile")}
           </span>
-          <span className="text-xs text-stone-600 dark:text-stone-400">
-            A GPX, KML or TCX file: see its hairpins, climbs and places
-          </span>
+          <span className="text-xs text-stone-600 dark:text-stone-400">{t("file.tileText")}</span>
         </button>
       ) : (
         <button
@@ -94,7 +97,7 @@ export function OpenRideFile({ onOpened, variant = "link" }: Props) {
           disabled={state.status === "busy"}
           className="text-brand-dark inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-bold hover:underline disabled:opacity-60 md:min-h-0 dark:text-teal-300"
         >
-          {state.status === "busy" ? "Opening the ride…" : "Open a GPX, KML or TCX ride"}
+          {state.status === "busy" ? t("file.opening") : t("file.link")}
         </button>
       )}
       {state.status === "error" ? (
