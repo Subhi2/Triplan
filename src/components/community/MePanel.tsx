@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/i18n/LangProvider";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { z } from "zod";
@@ -42,6 +43,7 @@ function EmailForm({
   button: string;
   onSend: (email: string) => Promise<void>;
 }) {
+  const t = useT();
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "sent" | { error: string }>("idle");
   return (
@@ -49,13 +51,13 @@ function EmailForm({
       onSubmit={async (e) => {
         e.preventDefault();
         const parsed = z.email().safeParse(email.trim());
-        if (!parsed.success) return setState({ error: "Type an email address." });
+        if (!parsed.success) return setState({ error: t("me.typeEmail") });
         setState("sending");
         try {
           await onSend(parsed.data);
           setState("sent");
         } catch (err) {
-          setState({ error: err instanceof Error ? err.message : "Could not send the link" });
+          setState({ error: err instanceof Error ? err.message : t("me.sendFailed") });
         }
       }}
       className="flex flex-col gap-2"
@@ -76,11 +78,11 @@ function EmailForm({
         disabled={state === "sending"}
         className={`${secondaryButton} self-start`}
       >
-        {state === "sending" ? "Sending…" : button}
+        {state === "sending" ? t("me.sending") : button}
       </button>
       {state === "sent" && (
         <p role="status" className="text-brand-dark text-sm font-bold dark:text-teal-300">
-          Check your email for the link.
+          {t("me.checkEmail")}
         </p>
       )}
       {typeof state === "object" && (
@@ -103,6 +105,7 @@ export function MePanel({
   linkFailed: boolean;
   badgeRides?: BadgeRide[];
 }) {
+  const t = useT();
   const { me, loading, setMe } = useRider();
   const [overview, setOverview] = useState<MeOverview | null>(null);
   const [rename, setRename] = useState("");
@@ -114,33 +117,30 @@ export function MePanel({
     markUpdatesSeen();
     communityFetch<MeOverview>("/api/me")
       .then(setOverview)
-      .catch((err) => setError(err instanceof Error ? err.message : "Could not load your rides"));
-  }, [me]);
+      .catch((err) => setError(err instanceof Error ? err.message : t("me.loadFailed")));
+  }, [me, t]);
 
-  if (loading) return <p className={muted}>Loading…</p>;
+  if (loading) return <p className={muted}>{t("me.loading")}</p>;
 
   if (!me) {
     return (
       <div className="flex flex-col gap-6">
         {linkFailed && (
           <p role="alert" className={errorText}>
-            That email link did not work. It may have expired: ask for a new one.
+            {t("me.linkFailed")}
           </p>
         )}
         <section className={`${card} flex flex-col gap-3`}>
-          <h2 className="font-display text-xl font-bold">Ride with others</h2>
-          <p className={muted}>
-            Pick a nickname to host rides, start a club or ask to join one. Your account lives on
-            this device; no email or phone number is needed.
-          </p>
+          <h2 className="font-display text-xl font-bold">{t("me.rideWithOthers")}</h2>
+          <p className={muted}>{t("me.pickNickname")}</p>
           <NicknamePrompt why="" onReady={() => {}} />
         </section>
         {!COMMUNITY_LOCAL_AUTH && (
           <section className={`${card} flex flex-col gap-3`}>
             <EmailForm
-              title="Kept your account with an email? Sign in"
-              help="We send a link to the email you kept the account with."
-              button="Send me a sign-in link"
+              title={t("me.signInTitle")}
+              help={t("me.signInHelp")}
+              button={t("me.sendSignIn")}
               onSend={sendSignInLink}
             />
           </section>
@@ -152,7 +152,7 @@ export function MePanel({
   async function saveName(e: React.FormEvent) {
     e.preventDefault();
     const parsed = nicknameSchema.safeParse(rename);
-    if (!parsed.success) return setError("Pick a nickname of 1 to 24 characters.");
+    if (!parsed.success) return setError(t("me.nicknameRule"));
     setBusy(true);
     try {
       const { me: next } = await communityFetch<{ me: typeof me }>("/api/me", {
@@ -163,19 +163,14 @@ export function MePanel({
       setRename("");
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save the nickname");
+      setError(err instanceof Error ? err.message : t("me.saveNameFailed"));
     } finally {
       setBusy(false);
     }
   }
 
   async function deleteAccount() {
-    if (
-      !window.confirm(
-        "Delete your account? Clubs you own and rides you host pass to an admin or co-host, or end.",
-      )
-    )
-      return;
+    if (!window.confirm(t("me.deleteConfirm"))) return;
     setBusy(true);
     try {
       await communityFetch("/api/me", { method: "DELETE" });
@@ -183,7 +178,7 @@ export function MePanel({
       setMe(null);
       setOverview(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not delete the account");
+      setError(err instanceof Error ? err.message : t("me.deleteFailed"));
     } finally {
       setBusy(false);
     }
@@ -194,13 +189,13 @@ export function MePanel({
 
   return (
     <div className="flex flex-col gap-6">
-      <section aria-label="Your nickname" className={`${card} flex flex-col gap-3`}>
+      <section aria-label={t("me.yourNickname")} className={`${card} flex flex-col gap-3`}>
         <p>
-          Riding as <span className="font-display text-xl font-bold">{me.nickname}</span>
+          {t("me.ridingAs")} <span className="font-display text-xl font-bold">{me.nickname}</span>
         </p>
         <form onSubmit={saveName} className="flex flex-wrap items-end gap-2">
           <label className={`${label} min-w-48 flex-1`}>
-            New nickname
+            {t("me.newNickname")}
             <input
               value={rename}
               onChange={(e) => setRename(e.target.value)}
@@ -209,7 +204,7 @@ export function MePanel({
             />
           </label>
           <button type="submit" disabled={busy || !rename.trim()} className={secondaryButton}>
-            Change
+            {t("me.change")}
           </button>
         </form>
       </section>
@@ -218,15 +213,15 @@ export function MePanel({
       <MyRides />
       <PushToggle />
 
-      <section aria-label="Rides you host" className="flex flex-col gap-3">
+      <section aria-label={t("me.hosting")} className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-xl font-bold">Rides you host</h2>
+          <h2 className="font-display text-xl font-bold">{t("me.hosting")}</h2>
           <Link href="/group-rides/new" className={primaryButton}>
-            Host a ride
+            {t("me.hostRide")}
           </Link>
         </div>
         {hosting.length === 0 ? (
-          <p className={muted}>None yet.</p>
+          <p className={muted}>{t("me.noneYet")}</p>
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2">
             {hosting.map((r) => (
@@ -238,13 +233,13 @@ export function MePanel({
         )}
       </section>
 
-      <section aria-label="Rides you joined" className="flex flex-col gap-3">
-        <h2 className="font-display text-xl font-bold">Rides you joined or asked for</h2>
+      <section aria-label={t("me.joinedLabel")} className="flex flex-col gap-3">
+        <h2 className="font-display text-xl font-bold">{t("me.joined")}</h2>
         {joined.length === 0 ? (
           <p className={muted}>
-            None yet.{" "}
+            {t("me.noneYet")}{" "}
             <Link href="/group-rides" className="font-bold underline">
-              Find a group ride
+              {t("me.findRide")}
             </Link>
             .
           </p>
@@ -259,18 +254,18 @@ export function MePanel({
         )}
       </section>
 
-      <section aria-label="Your clubs" className="flex flex-col gap-3">
+      <section aria-label={t("me.clubs")} className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-xl font-bold">Your clubs</h2>
+          <h2 className="font-display text-xl font-bold">{t("me.clubs")}</h2>
           <Link href="/clubs/new" className={secondaryButton}>
-            Start a club
+            {t("me.startClub")}
           </Link>
         </div>
         {(overview?.clubs ?? []).length === 0 ? (
           <p className={muted}>
-            None yet.{" "}
+            {t("me.noneYet")}{" "}
             <Link href="/clubs" className="font-bold underline">
-              Find a club
+              {t("me.findClub")}
             </Link>
             .
           </p>
@@ -285,18 +280,18 @@ export function MePanel({
         )}
       </section>
 
-      <section aria-label="Your account" className={`${card} flex flex-col gap-4`}>
-        <h2 className="font-display text-xl font-bold">Your account</h2>
+      <section aria-label={t("me.account")} className={`${card} flex flex-col gap-4`}>
+        <h2 className="font-display text-xl font-bold">{t("me.account")}</h2>
         {me.isAnonymous && !COMMUNITY_LOCAL_AUTH ? (
           <EmailForm
-            title="Keep your account with an email"
-            help="Then you can sign in on another phone and keep your clubs and rides. Nobody else sees the email."
-            button="Send the link"
+            title={t("me.keepTitle")}
+            help={t("me.keepHelp")}
+            button={t("me.sendLink")}
             onSend={keepWithEmail}
           />
         ) : !me.isAnonymous ? (
           <>
-            <p className={muted}>Your account is kept with your email.</p>
+            <p className={muted}>{t("me.keptWithEmail")}</p>
             <button
               type="button"
               onClick={async () => {
@@ -305,7 +300,7 @@ export function MePanel({
               }}
               className={`${secondaryButton} self-start`}
             >
-              Sign out on this device
+              {t("me.signOut")}
             </button>
           </>
         ) : null}
@@ -315,7 +310,7 @@ export function MePanel({
           onClick={deleteAccount}
           className={`${dangerButton} self-start`}
         >
-          Delete my account
+          {t("me.delete")}
         </button>
         {error && (
           <p role="alert" className={errorText}>
