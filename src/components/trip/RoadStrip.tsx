@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/i18n/LangProvider";
 import type { PlannedBreak } from "@/lib/breaks";
 import { categoryStyle } from "@/lib/categories";
 import type { PlaceAlong } from "@/lib/places";
@@ -45,6 +46,7 @@ export function RoadStrip({
   pickedIds,
   onBreakToggle,
 }: Props) {
+  const t = useT();
   const totalKm = route.distanceKm;
   if (totalKm <= 0) return null;
   const ghats = route.roadMix?.ghats ?? [];
@@ -80,7 +82,7 @@ export function RoadStrip({
             aria-hidden
             style={{ left: pct(ghats[0]![0]) }}
           >
-            GHAT
+            {t("prof.ghat").toUpperCase()}
           </span>
         )}
         {nights.map((n, i) => (

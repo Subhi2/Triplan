@@ -259,7 +259,7 @@ export function Nearby() {
         </h2>
         {nearby.status === "ok" && (
           <span className="tabular font-mono text-xs text-stone-600 dark:text-stone-400">
-            {all.length} {all.length === 1 ? "place" : "places"}
+            {all.length === 1 ? t("near.onePlace") : t("near.places", { n: all.length })}
           </span>
         )}
       </div>
@@ -275,7 +275,7 @@ export function Nearby() {
       )}
       {nearby.status === "loading" && (
         <div className="flex flex-col gap-2">
-          <p className="text-sm text-stone-600 dark:text-stone-400">Finding places in reach…</p>
+          <p className="text-sm text-stone-600 dark:text-stone-400">{t("near.finding")}</p>
           {[0, 1, 2].map((i) => (
             <div
               key={i}
@@ -336,7 +336,7 @@ export function Nearby() {
                   onClick={() => setShowAll(true)}
                   className="inline-flex min-h-11 items-center justify-center rounded-xl border border-stone-300 bg-(--surface) px-4 text-sm font-bold hover:bg-stone-50 dark:border-stone-700 dark:hover:bg-stone-800"
                 >
-                  Show all {all.length} places
+                  {t("near.showAll", { n: all.length })}
                 </button>
               )}
               <p className="text-xs text-stone-600 dark:text-stone-400">

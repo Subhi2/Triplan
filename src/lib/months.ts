@@ -14,12 +14,12 @@ export const MONTH_SHORT = [
   "Dec",
 ] as const;
 
-const name = (m: number) => MONTH_SHORT[m - 1]!;
+const defaultName = (m: number): string => MONTH_SHORT[m - 1]!;
 const next = (m: number) => (m % 12) + 1;
 const prev = (m: number) => ((m + 10) % 12) + 1;
 
 /** [10, 11, 12, 1, 2] -> "Oct–Feb"; [1, 3] -> "Jan, Mar"; all twelve -> "All year". */
-export function formatMonthRanges(months: number[]): string {
+export function formatMonthRanges(months: number[], name = defaultName): string {
   const set = new Set(months.filter((m) => Number.isInteger(m) && m >= 1 && m <= 12));
   if (set.size === 0) return "";
   if (set.size === 12) return "All year";

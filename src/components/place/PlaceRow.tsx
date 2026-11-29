@@ -1,7 +1,9 @@
 "use client";
 
+import { useLang, useT } from "@/components/i18n/LangProvider";
+import { bestTimeWords, categoryWords, detourWords } from "@/lib/placeWords";
 import { categoryStyle } from "@/lib/categories";
-import { bestTimeSummary, isInSeason } from "@/lib/months";
+import { isInSeason } from "@/lib/months";
 import type { ListTurn } from "@/lib/listTurn";
 import { shortCredit } from "@/lib/media";
 import { detourLabel, ON_ROUTE_MAX_KM, type PlaceAlong } from "@/lib/places";
@@ -38,11 +40,13 @@ const ENTRANCE = {
 
 /** A place in the list, led by its km marker so the list reads like the road (docs/08-design.md). */
 export function PlaceRow(props: Props) {
+  const t = useT();
   const { place, active, highlighted, onSelect, onHover } = props;
   const cat = categoryStyle(place.category);
   const onRoute = place.detourKm <= ON_ROUTE_MAX_KM;
   const km = Math.round(place.kmFromStart);
   const detour = detourLabel(place.detourKm);
+  const lang = useLang();
 
   return (
     <li
@@ -87,7 +91,7 @@ export function PlaceRow(props: Props) {
                 className="h-2 w-2 rounded-full"
                 style={{ backgroundColor: cat.color }}
               />
-              <span>{cat.name}</span>
+              <span>{categoryWords(t, place.category)}</span>
               <span aria-hidden>·</span>
               <span
                 className={
@@ -95,23 +99,19 @@ export function PlaceRow(props: Props) {
                     ? "text-brand-dark font-bold dark:text-teal-300"
                     : "text-marigold dark:text-amber-400"
                 }
-                title={
-                  onRoute
-                    ? undefined
-                    : "Straight-line distance from the route, one way. The road may be longer."
-                }
+                title={onRoute ? undefined : t("place.straightTitle")}
               >
-                {detour}
+                {detourWords(t, place.detourKm)}
               </span>
               {props.markSeason !== false &&
                 isInSeason(place.bestMonths, new Date().getMonth() + 1) && (
                   <span className="bg-brand-tint text-brand-dark rounded-full px-2 text-xs font-bold dark:bg-teal-950 dark:text-teal-200">
-                    In season
+                    {t("near.inSeason")}
                   </span>
                 )}
               {place.trending && (
                 <span className="text-ghat-dark rounded-full bg-orange-100 px-2 text-xs font-bold dark:bg-orange-950 dark:text-orange-300">
-                  Trending
+                  {t("near.trending")}
                 </span>
               )}
             </span>
@@ -121,11 +121,11 @@ export function PlaceRow(props: Props) {
                   <span aria-hidden className="text-marigold">
                     ★{" "}
                   </span>
-                  <span className="sr-only">Rated </span>
+                  <span className="sr-only">{t("place.rated")} </span>
                   {place.rating.toFixed(1)} ({place.ratingCount}) ·{" "}
                 </>
               )}
-              {bestTimeSummary(place.bestMonths, place.bestMonthsEstimated)}
+              {bestTimeWords(t, lang, place.bestMonths, place.bestMonthsEstimated)}
             </span>
             {place.thumbUrl && place.thumbCredit && (
               // Every photo shown carries its credit (CLAUDE.md), here beside its thumbnail.
@@ -152,7 +152,7 @@ export function PlaceRow(props: Props) {
         <input
           type="checkbox"
           aria-label={`Tick ${place.name} for Google Maps`}
-          title="Tick to open in Google Maps with the trip"
+          title={t("place.tickGoogle")}
           checked={props.picked}
           onChange={(e) => props.onPickedChange(e.target.checked)}
           className="accent-brand h-5 w-5 cursor-pointer"

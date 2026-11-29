@@ -164,21 +164,24 @@ function Check({ tone, title, children }: { tone: Tone; title: string; children:
 const inputClass =
   "min-h-11 w-full rounded-md border border-stone-300 bg-white px-2 text-base md:min-h-0 md:py-1 md:text-sm dark:border-stone-700 dark:bg-stone-900";
 
-const RAIN_WORDS = { light: "Light rain", rain: "Rain", heavy: "Heavy rain" } as const;
 const RAIN_KEYS = { light: "rc.lightRain", rain: "rc.rain", heavy: "rc.heavyRain" } as const;
 const kmh = (ms: number) => Math.round(ms * 3.6);
 
-function pointWeather(p: WeatherPoint): string {
+function pointWeather(p: WeatherPoint, tr: ReturnType<typeof useT>): string {
   const f = p.forecast;
-  if (!f) return "no forecast yet";
+  if (!f) return tr("w.noForecast");
   const rain =
     f.rain === "dry"
-      ? "dry"
-      : `${RAIN_WORDS[f.rain].toLowerCase()} (${f.rainMm} mm/${f.rainHours} h)`;
+      ? tr("w.dry")
+      : tr("w.rain", {
+          kind: tr(RAIN_KEYS[f.rain]).toLowerCase(),
+          mm: f.rainMm ?? "",
+          h: f.rainHours ?? "",
+        });
   return [
     f.tempC !== null && `${Math.round(f.tempC)} °C`,
-    f.thunder ? "thunder" : rain,
-    f.windMs !== null && f.windMs >= 8 && `wind ${kmh(f.windMs)} km/h`,
+    f.thunder ? tr("w.thunder") : rain,
+    f.windMs !== null && f.windMs >= 8 && tr("w.wind", { kmh: kmh(f.windMs) }),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -683,15 +686,18 @@ export function RideCheck({
                 </p>
               )}
               <p className="text-xs text-stone-600 dark:text-stone-400">
-                {stationCount} {stationCount === 1 ? words.station : words.stations} within{" "}
-                {FUEL_CORRIDOR_KM} km of the route, from OpenStreetMap
+                {tr("rc.stationsLine", {
+                  n: stationCount,
+                  what: stationCount === 1 ? words.station : words.stations,
+                  km: FUEL_CORRIDOR_KM,
+                })}
                 {someOpenFuel && (
                   <>
                     {" "}
-                    and <OvertureLink />
+                    {tr("rc.and")} <OvertureLink />
                   </>
                 )}
-                ; some may be missing or closed.
+                {tr("rc.mayBeMissing")}
               </p>
             </Check>
           )}
@@ -779,16 +785,16 @@ export function RideCheck({
                   {tolls.map((t) => (
                     <li key={t.id}>
                       <span className="tabular font-mono">km {Math.round(t.kmFromStart)}</span> ·{" "}
-                      {t.name ?? "Toll plaza"}
+                      {t.name ?? tr("rc.tollPlaza")}
                     </li>
                   ))}
                 </ol>
               )}
               <p className="text-xs text-stone-600 dark:text-stone-400">
-                Driving often? The FASTag annual pass is {formatRupees(FASTAG_PASS.rupees)} for{" "}
-                {FASTAG_PASS.crossings} national-highway crossings (private cars). Amounts differ by
-                plaza and change every April, so we do not show them. Plazas from OpenStreetMap;
-                some may be missing.
+                {tr("rc.fastag", {
+                  price: formatRupees(FASTAG_PASS.rupees),
+                  n: FASTAG_PASS.crossings,
+                })}
               </p>
             </Check>
           )}
@@ -868,8 +874,11 @@ export function RideCheck({
                           <span className="font-medium">{b.place.name}</span>
                           <span className="text-stone-600 dark:text-stone-400">
                             {" "}
-                            · km {Math.round(b.place.kmFromStart)} · about {time.format(b.arriveAt)}
-                            {on ? " · ticked" : ""}
+                            {tr("rc.breakAt", {
+                              km: Math.round(b.place.kmFromStart),
+                              time: time.format(b.arriveAt),
+                            })}
+                            {on ? tr("rc.ticked") : ""}
                           </span>
                         </button>
                       </li>
@@ -878,12 +887,11 @@ export function RideCheck({
                 </ul>
               )}
               <p className="text-xs text-stone-600 dark:text-stone-400">
-                A stop within 1 km of the road, near every 2 hours of riding, outside 2–4 pm where
-                there is a choice. A tap ticks it for the trip.
+                {tr("rc.breaksNote")}
                 {breaks.stops.some((b) => b.place.open) && (
                   <>
                     {" "}
-                    Some from <OvertureLink />.
+                    {tr("rc.someFrom")} <OvertureLink />.
                   </>
                 )}
               </p>
@@ -899,7 +907,7 @@ export function RideCheck({
                   : tr("rc.sunsetMany", { n: sunsets.length })
               }
             >
-              <ul aria-label="Sunset stops" className="space-y-1">
+              <ul aria-label={tr("rc.sunsetList")} className="space-y-1">
                 {sunsets.map((s) => {
                   const on = pickedIds?.has(s.place.id) ?? false;
                   const early = s.sunset.getTime() - s.arriveAt.getTime() >= 30 * 60_000;
@@ -912,27 +920,27 @@ export function RideCheck({
                         className="min-h-11 w-full rounded-md px-1 text-left md:min-h-9"
                       >
                         <span className="font-medium">
-                          {sunsets.length > 1 && `Day ${s.day + 1}: `}
+                          {sunsets.length > 1 && tr("rc.sunsetDay", { n: s.day + 1 })}
                           {s.place.name}
                         </span>
                         <span className="text-stone-600 dark:text-stone-400">
                           {" "}
-                          · km {Math.round(s.place.kmFromStart)} · sunset {time.format(s.sunset)} ·{" "}
+                          {tr("rc.sunsetAt", {
+                            km: Math.round(s.place.kmFromStart),
+                            time: time.format(s.sunset),
+                          })}
                           {/* One time, the deadline; the arrival time pointed the other way. */}
-                          {early ? "" : "Your start gets you there too late. "}
-                          Start the ride by {time.format(s.leaveBy)}
-                          {early ? " at the latest" : ""} to be there 30 min before sunset
-                          {on ? " · ticked" : ""}
+                          {tr(early ? "rc.atLatest" : "rc.tooLate", {
+                            time: time.format(s.leaveBy),
+                          })}
+                          {on ? tr("rc.ticked") : ""}
                         </span>
                       </button>
                     </li>
                   );
                 })}
               </ul>
-              <p className="text-xs text-stone-600 dark:text-stone-400">
-                The best viewpoint, peak, beach or lake in the last quarter of the day, within 5 km
-                of the road. A tap ticks it for the trip.
-              </p>
+              <p className="text-xs text-stone-600 dark:text-stone-400">{tr("rc.sunsetNote")}</p>
             </Check>
           )}
 
@@ -946,32 +954,35 @@ export function RideCheck({
           )}
           {weather.status === "error" && (
             <Check tone="muted" title={tr("rc.weather")}>
-              <p className="text-stone-600 dark:text-stone-400">Could not load the forecast.</p>
+              <p className="text-stone-600 dark:text-stone-400">{tr("rc.forecastFailed")}</p>
             </Check>
           )}
           {weather.status === "ok" && (
             <Check tone={skyTone} title={skyTitle}>
               {sky.windy && (
                 <p>
-                  Strong wind near {sky.windy.label}: {kmh(sky.windy.forecast!.windMs!)} km/h.
+                  {tr("rc.windNear", {
+                    place: sky.windy.label,
+                    kmh: kmh(sky.windy.forecast!.windMs!),
+                  })}
                 </p>
               )}
               {sky.level !== "none" && (
-                <ol aria-label="Weather along the route" className="mt-1 space-y-0.5 text-xs">
+                <ol aria-label={tr("rc.weatherList")} className="mt-1 space-y-0.5 text-xs">
                   {points.map((p) => (
                     <li key={p.km} className="flex gap-2">
                       <span className="w-14 shrink-0 text-stone-600 tabular-nums dark:text-stone-400">
                         {at(p)}
                       </span>
                       <span className="min-w-0">
-                        <span className="font-medium">{p.label}</span> · {pointWeather(p)}
+                        <span className="font-medium">{p.label}</span> · {pointWeather(p, tr)}
                       </span>
                     </li>
                   ))}
                 </ol>
               )}
               <p className="text-xs text-stone-600 dark:text-stone-400">
-                Forecast by{" "}
+                {tr("rc.forecastBy")}{" "}
                 <a
                   href="https://www.met.no/en"
                   target="_blank"
@@ -980,7 +991,7 @@ export function RideCheck({
                 >
                   MET Norway
                 </a>{" "}
-                (CC BY 4.0), for the time you reach each point.
+                {tr("rc.forecastTail")}
               </p>
             </Check>
           )}
@@ -1017,11 +1028,11 @@ export function RideCheck({
               )}
               {alerts.partial && (
                 <p className="text-xs text-stone-600 dark:text-stone-400">
-                  Some alerts could not be checked yet: look again in a few minutes.
+                  {tr("rc.alertsPartial")}
                 </p>
               )}
               <p className="text-xs text-stone-600 dark:text-stone-400">
-                From{" "}
+                {tr("rc.from")}{" "}
                 <a
                   href="https://sachet.ndma.gov.in/"
                   target="_blank"
@@ -1030,7 +1041,7 @@ export function RideCheck({
                 >
                   NDMA&apos;s SACHET
                 </a>
-                : IMD, state disaster authorities and CWC, for the hours you are on the road.
+                {tr("rc.sachetTail")}
               </p>
             </Check>
           )}
