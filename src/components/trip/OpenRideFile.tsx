@@ -105,10 +105,7 @@ export function OpenRideFile({ onOpened, variant = "link" }: Props) {
           {state.message}
         </p>
       ) : variant === "tile" ? null : (
-        <p className="text-xs text-stone-600 dark:text-stone-400">
-          From Strava, Garmin or the Royal Enfield app. Read on your phone; only the line is sent,
-          without the first and last 500 m.
-        </p>
+        <p className="text-xs text-stone-600 dark:text-stone-400">{t("file.note")}</p>
       )}
     </div>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/i18n/LangProvider";
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "@/components/ui/Modal";
 
@@ -37,6 +38,7 @@ function canShareFile(file: File): boolean {
  * only opens the share sheet straight from a tap, not after the poster has loaded.
  */
 export function StoryShare({ storyUrl, title, link }: Props) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [poster, setPoster] = useState<Poster>({ status: "loading" });
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -98,10 +100,10 @@ export function StoryShare({ storyUrl, title, link }: Props) {
           <rect x="5" y="2" width="10" height="16" rx="2" strokeWidth="1.6" />
           <path d="M8 13l2-3 2 2 1-1" strokeWidth="1.6" strokeLinejoin="round" />
         </svg>
-        Ride story
+        {t("story.button")}
       </button>
       {open && (
-        <Modal label="Ride story" onClose={() => setOpen(false)}>
+        <Modal label={t("story.button")} onClose={() => setOpen(false)}>
           {/* A tap on the dimmed backdrop closes it. */}
           <div
             className="flex h-full items-center justify-center bg-black/60 p-4"
@@ -109,12 +111,12 @@ export function StoryShare({ storyUrl, title, link }: Props) {
           >
             <div className="flex max-h-full w-full max-w-sm flex-col gap-3 rounded-2xl bg-(--surface) p-4 shadow-xl">
               <div className="flex items-center justify-between">
-                <h2 className="font-display text-lg font-bold">Ride story</h2>
+                <h2 className="font-display text-lg font-bold">{t("story.button")}</h2>
                 <button
                   ref={closeRef}
                   type="button"
                   onClick={() => setOpen(false)}
-                  aria-label="Close"
+                  aria-label={t("common.close")}
                   className="flex h-11 w-11 items-center justify-center rounded-full text-xl hover:bg-stone-100 dark:hover:bg-stone-800"
                 >
                   ×
@@ -129,14 +131,14 @@ export function StoryShare({ storyUrl, title, link }: Props) {
                 )}
                 {poster.status === "error" && (
                   <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-                    The poster could not be made. Try again in a moment.
+                    {t("story.failed")}
                   </p>
                 )}
                 {poster.status === "ok" && (
                   // eslint-disable-next-line @next/next/no-img-element -- a blob URL of our own poster
                   <img
                     src={poster.objectUrl}
-                    alt={`Ride story poster: ${title}`}
+                    alt={t("story.alt", { title })}
                     className="aspect-[9/16] h-[60vh] max-h-[560px] rounded-xl border border-stone-200 object-contain dark:border-stone-700"
                   />
                 )}
@@ -148,7 +150,7 @@ export function StoryShare({ storyUrl, title, link }: Props) {
                     onClick={() => void share(poster.file)}
                     className="bg-brand min-h-12 flex-1 rounded-xl px-4 font-bold text-white"
                   >
-                    Share
+                    {t("share.share")}
                   </button>
                 )}
                 <button
@@ -157,12 +159,10 @@ export function StoryShare({ storyUrl, title, link }: Props) {
                   onClick={() => poster.status === "ok" && download(poster)}
                   className="min-h-12 flex-1 rounded-xl border border-stone-300 px-4 font-bold disabled:opacity-50 dark:border-stone-600"
                 >
-                  Download
+                  {t("story.download")}
                 </button>
               </div>
-              <p className="text-xs text-stone-600 dark:text-stone-400">
-                For Instagram stories and WhatsApp status. 1080 × 1920.
-              </p>
+              <p className="text-xs text-stone-600 dark:text-stone-400">{t("story.for")}</p>
             </div>
           </div>
         </Modal>

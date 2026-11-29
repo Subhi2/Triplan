@@ -92,7 +92,7 @@ export function SiteMenu({
         aria-controls={id}
         className="text-brand-dark inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-2 text-sm font-bold hover:underline dark:text-teal-300"
       >
-        Menu
+        {t("site.menu")}
         <UpdatesCount count={updates} />
       </button>
       <ul

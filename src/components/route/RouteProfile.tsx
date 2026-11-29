@@ -1,6 +1,7 @@
 "use client";
 
 import { useT } from "@/components/i18n/LangProvider";
+import { translate, type MessageKey } from "@/lib/i18n";
 import { useState } from "react";
 import { elevationAt, type Climb, type ElevationProfile } from "@/lib/elevation";
 import { formatKm, formatMetres } from "@/lib/format";
@@ -19,10 +20,18 @@ interface Props {
   headingLevel?: 2 | 3;
 }
 
-/** "853 m up in 16.0 km · 5.3% · to Valparai". */
-export function climbSummary(c: Climb): string {
-  const town = c.near ? ` · ${c.dir === "up" ? "to" : "into"} ${c.near}` : "";
-  return `${formatMetres(c.gainM)} ${c.dir} in ${formatKm((c.toKm - c.fromKm) * 1000)} · ${c.gradePct}%${town}`;
+/** "853 m up in 16.0 km · 5.3% · to Valparai", in the reader's language when `t` is given. */
+export function climbSummary(
+  c: Climb,
+  t: (key: MessageKey, vars?: Record<string, string | number>) => string = (key, vars) =>
+    translate("en", key, vars),
+): string {
+  const town = c.near ? ` · ${t(c.dir === "up" ? "prof.to" : "prof.into", { place: c.near })}` : "";
+  return `${t(c.dir === "up" ? "prof.up" : "prof.down", {
+    m: formatMetres(c.gainM),
+    km: formatKm((c.toKm - c.fromKm) * 1000),
+    pct: c.gradePct,
+  })}${town}`;
 }
 
 /** The selected route's ups and downs: totals, the chart, the big climbs, a table of heights. */
@@ -104,15 +113,16 @@ function Key({ color, label }: { color: string; label: string }) {
 }
 
 function Climbs({ profile, onShow }: { profile: ElevationProfile; onShow: (km: number) => void }) {
+  const t = useT();
   if (profile.climbs.length === 0) {
     return (
       <p className="text-sm text-stone-600 dark:text-stone-400">
-        No long climbs: highest point {formatMetres(profile.highest.m)} at km {profile.highest.km}.
+        {t("prof.noClimbs", { m: formatMetres(profile.highest.m), km: profile.highest.km })}
       </p>
     );
   }
   return (
-    <ul className="flex flex-col" aria-label="Big climbs and descents">
+    <ul className="flex flex-col" aria-label={t("prof.climbs")}>
       {profile.climbs.map((c) => (
         <li key={`${c.dir}${c.fromKm}`}>
           <button
@@ -126,7 +136,7 @@ function Climbs({ profile, onShow }: { profile: ElevationProfile; onShow: (km: n
             >
               {c.dir === "up" ? "↑" : "↓"}
             </span>
-            <span className="min-w-0 flex-1">{climbSummary(c)}</span>
+            <span className="min-w-0 flex-1">{climbSummary(c, t)}</span>
             <span className="tabular shrink-0 font-mono text-xs text-stone-600 dark:text-stone-400">
               km {Math.round(c.fromKm)}–{Math.round(c.toKm)}
             </span>
@@ -139,6 +149,7 @@ function Climbs({ profile, onShow }: { profile: ElevationProfile; onShow: (km: n
 
 /** The chart as text: heights at round km, for screen readers and anyone who wants numbers. */
 function HeightTable({ profile }: { profile: ElevationProfile }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const totalKm = profile.points.at(-1)![0];
   const step = niceStep(totalKm, 12);
@@ -153,14 +164,14 @@ function HeightTable({ profile }: { profile: ElevationProfile }) {
       onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}
     >
       <summary className="inline-flex min-h-11 cursor-pointer items-center text-xs text-stone-600 hover:underline md:min-h-0 dark:text-stone-400">
-        Heights every {step} km · {TERRAIN_CREDIT_SHORT}
+        {t("prof.heights", { step })} · {TERRAIN_CREDIT_SHORT}
       </summary>
       {open && (
         <table className="mt-1 w-full max-w-xs text-left">
           <thead>
             <tr className="text-xs text-stone-600 dark:text-stone-400">
               <th className="py-1 font-normal">km</th>
-              <th className="py-1 text-right font-normal">Height</th>
+              <th className="py-1 text-right font-normal">{t("prof.height")}</th>
             </tr>
           </thead>
           <tbody className="tabular font-mono">

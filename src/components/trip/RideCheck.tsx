@@ -192,6 +192,7 @@ function RoadRuleLine({
   check: RuleCheck;
   departAt: Date;
 }) {
+  const tr = useT();
   const when = (d: Date) =>
     d.toDateString() === departAt.toDateString() ? time.format(d) : dayAndTime.format(d);
   const hours =
@@ -202,18 +203,21 @@ function RoadRuleLine({
       <a href={rule.link} target="_blank" rel="noopener noreferrer" className="underline">
         {rule.source ?? new URL(rule.link).hostname}
       </a>{" "}
-      · checked {checkedDate.format(new Date(`${rule.checkedOn}T12:00:00Z`))}
+      · {tr("rule.checked", { date: checkedDate.format(new Date(`${rule.checkedOn}T12:00:00Z`)) })}
     </p>
   );
   if (verdict.state === "closed") {
     return (
       <Check
         tone="bad"
-        title={`${rule.title} is closed when you get there, about ${when(verdict.enterAt)}`}
+        title={tr("rule.closedTitle", { rule: rule.title, time: when(verdict.enterAt) })}
       >
         <p>
-          Closed {hours}. Start by {when(verdict.leaveBy)} to get through before it closes, or after{" "}
-          {when(verdict.leaveFrom)} to reach it once it opens.
+          {tr("rule.closedText", {
+            hours: hours ?? "",
+            by: when(verdict.leaveBy),
+            after: when(verdict.leaveFrom),
+          })}
         </p>
         {credit}
       </Check>
@@ -224,12 +228,11 @@ function RoadRuleLine({
     return (
       <Check
         tone={tight ? "warn" : "ok"}
-        title={`${rule.title}: open when you pass, about ${when(verdict.enterAt)}`}
+        title={tr("rule.openTitle", { rule: rule.title, time: when(verdict.enterAt) })}
       >
         <p>
-          Closed {hours}.
-          {tight &&
-            ` You are through only ${verdict.minutesSpare} min before it closes: leave a little earlier.`}
+          {tr("rule.closedHours", { hours: hours ?? "" })}
+          {tight && tr("rule.tight", { n: verdict.minutesSpare })}
         </p>
         {credit}
       </Check>
@@ -238,8 +241,8 @@ function RoadRuleLine({
   return (
     <Check tone="warn" title={rule.title}>
       <p>
-        On your route from km {Math.round(rule.kmFrom)}, about {when(verdict.enterAt)}.{" "}
-        {verdict.what === "fee" ? "Pay" : "Apply"} before you go.
+        {tr("rule.onRoute", { km: Math.round(rule.kmFrom), time: when(verdict.enterAt) })}{" "}
+        {tr(verdict.what === "fee" ? "rule.pay" : "rule.apply")}
       </p>
       {credit}
     </Check>
@@ -575,7 +578,9 @@ export function RideCheck({
               onMyBikeChange({ ...myBike, electric: next, fuelPrice: price });
             }}
           />
-          Electric {vehicle === "bike" ? "bike" : "car"}: count charging points, not pumps
+          {tr("rc.electric", {
+            vehicle: tr(vehicle === "bike" ? "veh.bike" : "veh.car").toLowerCase(),
+          })}
         </label>
         {departAt && !fixedDeparture && (
           <AddToCalendar
@@ -601,17 +606,21 @@ export function RideCheck({
                     ? "warn"
                     : "bad"
               }
-              title={`Hospitals: longest stretch without one is ${Math.round(hospitalGap.km)} km`}
+              title={tr("rc.hospitalTitle", { km: Math.round(hospitalGap.km) })}
             >
               <p className="text-xs text-stone-600 dark:text-stone-400">
-                From km {Math.round(hospitalGap.fromKm)} to km {Math.round(hospitalGap.toKm)},
-                within 3 km of the road (OpenStreetMap). In an emergency call 112.
+                {tr("rc.hospitalNote", {
+                  from: Math.round(hospitalGap.fromKm),
+                  to: Math.round(hospitalGap.toKm),
+                })}
               </p>
             </Check>
           )}
           {supply.status === "loading" && (
             <Check tone="muted" title={words.title}>
-              <p className="text-stone-600 dark:text-stone-400">Checking {words.stations}…</p>
+              <p className="text-stone-600 dark:text-stone-400">
+                {tr("rc.checkingSupply", { what: words.stations })}
+              </p>
             </Check>
           )}
           {supply.status === "error" && (
@@ -744,9 +753,7 @@ export function RideCheck({
 
           {vehicle === "bike" ? (
             <Check tone="ok" title={tr("rc.noTollsBike")}>
-              <p className="text-xs text-stone-600 dark:text-stone-400">
-                NHAI confirmed in June 2025 that two-wheelers stay exempt from highway tolls.
-              </p>
+              <p className="text-xs text-stone-600 dark:text-stone-400">{tr("rc.nhai")}</p>
             </Check>
           ) : tollsError ? (
             <Check tone="muted" title={tr("rc.tolls")}>
@@ -798,21 +805,27 @@ export function RideCheck({
               }
             >
               <p>
-                {formatDuration(route.durationMin)} riding
-                {daylight.breakMin > 0 && ` + ${daylight.breakMin} min of breaks`}, arriving about{" "}
-                {fmtArrive(daylight.arriveAt)}. Sunset at {short(to.label)}:{" "}
-                {time.format(daylight.sunsetAtEnd)}.
+                {tr("rc.dayLine", {
+                  ride: formatDuration(route.durationMin),
+                  breaks: daylight.breakMin > 0 ? tr("rc.breaks", { n: daylight.breakMin }) : "",
+                  arrive: fmtArrive(daylight.arriveAt),
+                  place: short(to.label),
+                  sunset: time.format(daylight.sunsetAtEnd),
+                })}
               </p>
               {daylight.verdict !== "day" && (
                 <p>
-                  Start by {time.format(daylight.latestStart)} to arrive an hour before sunset
-                  {daylight.longDay ? ", or stop for the night on the way" : ""}.
+                  {tr(daylight.longDay ? "rc.startByLong" : "rc.startBy", {
+                    time: time.format(daylight.latestStart),
+                  })}
                 </p>
               )}
               {daylight.startsInDark && (
                 <p>
-                  It is dark at {short(from.label)} until about {time.format(daylight.dawnAtStart)}:
-                  the first stretch is ridden before dawn.
+                  {tr("rc.darkStart", {
+                    place: short(from.label),
+                    time: time.format(daylight.dawnAtStart),
+                  })}
                 </p>
               )}
               {daylight.longDay && daylight.verdict === "day" && <p>{tr("rc.longDay")}</p>}
@@ -928,7 +941,7 @@ export function RideCheck({
 
           {(weather.status === "loading" || weather.status === "idle") && (
             <Check tone="muted" title={tr("rc.weather")}>
-              <p className="text-stone-600 dark:text-stone-400">Checking the forecast…</p>
+              <p className="text-stone-600 dark:text-stone-400">{tr("rc.checkingForecast")}</p>
             </Check>
           )}
           {weather.status === "error" && (
@@ -1066,12 +1079,15 @@ function RoadReports({
         : list.length === 0
           ? tr("rr.none")
           : list.length === 1
-            ? `Road report: ${ROAD_REPORT_LABELS[list[0]!.kind].toLowerCase()} at km ${Math.round(list[0]!.kmFromStart)}`
+            ? tr("rr.one", {
+                kind: tr(`kind.${list[0]!.kind}`).toLowerCase(),
+                km: Math.round(list[0]!.kmFromStart),
+              })
             : tr("rr.many", { n: list.length });
   return (
     <Check tone={tone} title={title}>
       {list.length > 0 && (
-        <ol aria-label="Road reports" className="mt-1 space-y-1 text-xs">
+        <ol aria-label={tr("rr.list")} className="mt-1 space-y-1 text-xs">
           {list.map((r) => (
             <li key={r.id}>
               <span className="font-medium">{reportLine(r, now)}</span>
@@ -1082,9 +1098,7 @@ function RoadReports({
           ))}
         </ol>
       )}
-      <p className="text-xs text-stone-600 dark:text-stone-400">
-        From riders on this road, checked before they show; each lasts 24 to 72 hours.
-      </p>
+      <p className="text-xs text-stone-600 dark:text-stone-400">{tr("rr.from")}</p>
       {route && <RoadReportForm route={route} />}
     </Check>
   );
