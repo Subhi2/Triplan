@@ -468,6 +468,7 @@ export const en = {
     "Checked before it shows to riders on this road. Your position is sent only as the place of the report.",
   "form.send": "Send report",
   "form.thanks": "Thanks. Riders on this road see it once it has been checked.",
+  "rc.breakMins": " + {n} min of breaks",
 } as const;
 
 export type Messages = { [K in keyof typeof en]: string };

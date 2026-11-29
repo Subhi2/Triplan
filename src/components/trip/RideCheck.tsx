@@ -807,7 +807,7 @@ export function RideCheck({
               <p>
                 {tr("rc.dayLine", {
                   ride: formatDuration(route.durationMin),
-                  breaks: daylight.breakMin > 0 ? tr("rc.breaks", { n: daylight.breakMin }) : "",
+                  breaks: daylight.breakMin > 0 ? tr("rc.breakMins", { n: daylight.breakMin }) : "",
                   arrive: fmtArrive(daylight.arriveAt),
                   place: short(to.label),
                   sunset: time.format(daylight.sunsetAtEnd),
