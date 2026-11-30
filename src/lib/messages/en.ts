@@ -557,6 +557,30 @@ export const en = {
   "rc.alertsPartial": "Some alerts could not be checked yet: look again in a few minutes.",
   "rc.from": "From",
   "rc.sachetTail": ": IMD, state disaster authorities and CWC, for the hours you are on the road.",
+  "nav.plan": "Plan a ride",
+  "nav.near": "Near me",
+  "nav.rides": "Famous rides",
+  "nav.bucket": "Bucket list",
+  "nav.trips": "Your trips",
+  "nav.group": "Group rides",
+  "nav.clubs": "Clubs",
+  "nav.me": "Me",
+  "nav.about": "About",
+  "nav.main": "Main",
+  "foot.mapData": "Map data ©",
+  "foot.osm": "OpenStreetMap contributors",
+  "foot.rest":
+    "(ODbL) · photos from Wikimedia Commons, credited on each place · weather from MET Norway · terrain © USGS and NOAA.",
+  "foot.about": "About {name}",
+  "foot.add": "Add a place",
+  "foot.terms": "Terms",
+  "foot.takedown": "Ask for a takedown",
+  "nick.form": "Pick a nickname",
+  "nick.label": "Your nickname",
+  "nick.hint":
+    "Other riders see only this name. No email or phone number is needed; your account lives on this device until you keep it with an email.",
+  "nick.continue": "Continue",
+  "nick.saveFailed": "Could not save your nickname",
 } as const;
 
 export type Messages = { [K in keyof typeof en]: string };

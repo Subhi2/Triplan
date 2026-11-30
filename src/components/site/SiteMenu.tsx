@@ -135,7 +135,7 @@ export function SiteMenu({
                 current === l.href ? "text-stone-900 dark:text-stone-100" : ""
               }`}
             >
-              {l.label}
+              {t(l.key)}
               {l.href === "/me" && <UpdatesCount count={updates} />}
             </Link>
           </li>
