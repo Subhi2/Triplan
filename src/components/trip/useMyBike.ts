@@ -71,6 +71,10 @@ export function useMyBike(vehicle: Vehicle, linked: MyBike | null) {
   // The link's bike belongs to the vehicle the trip was opened with.
   const linkedFor = useRef<Vehicle | null>(linked ? vehicle : null);
   const hasAccount = useRef(false);
+  // Whether the account check has answered: until then a change waits rather than being dropped.
+  const accountChecked = useRef(false);
+  // Whether the rider changed the bike on this vehicle since it was loaded.
+  const edited = useRef(false);
   const timer = useRef<number | undefined>(undefined);
   // A change waiting to be saved, with the vehicle it belongs to.
   const pending = useRef<{ vehicle: Vehicle; bike: MyBike } | null>(null);
@@ -78,6 +82,7 @@ export function useMyBike(vehicle: Vehicle, linked: MyBike | null) {
   useEffect(() => {
     let live = true;
     const fromLink = linkedFor.current === vehicle;
+    edited.current = false;
     if (!fromLink) setBikeState(NO_BIKE);
     (async () => {
       const legacy = takeLegacy(vehicle);
@@ -89,9 +94,19 @@ export function useMyBike(vehicle: Vehicle, linked: MyBike | null) {
         hasAccount.current = data?.rider ?? false;
         account = data?.bikes[vehicle] ?? null;
       }
+      accountChecked.current = true;
+      // A change made while the check was out is saved now, or dropped when there is no account.
+      // (While its timer still runs, the timer saves it.)
+      if (pending.current && timer.current === undefined) {
+        const job = pending.current;
+        pending.current = null;
+        if (hasAccount.current) void saveToAccount(job.vehicle, job.bike);
+      }
       if (!live) return;
       setKept(hasAccount.current ? "account" : "link");
       if (fromLink) return;
+      // A change the rider made while the check was out wins over the account's bike.
+      if (edited.current) return;
       if (hasBike(account)) setBikeState(account);
       else if (legacy) {
         setBikeState(legacy);
@@ -107,7 +122,9 @@ export function useMyBike(vehicle: Vehicle, linked: MyBike | null) {
   useEffect(
     () => () => {
       window.clearTimeout(timer.current);
-      if (pending.current) void saveToAccount(pending.current.vehicle, pending.current.bike);
+      if (pending.current && hasAccount.current) {
+        void saveToAccount(pending.current.vehicle, pending.current.bike);
+      }
     },
     [],
   );
@@ -115,14 +132,19 @@ export function useMyBike(vehicle: Vehicle, linked: MyBike | null) {
   const setBike = useCallback(
     (next: MyBike) => {
       setBikeState(next);
-      if (!hasAccount.current) return;
+      edited.current = true;
+      // No account: nothing to save. Not known yet: keep the change until the check answers.
+      if (accountChecked.current && !hasAccount.current) return;
       // A switch of vehicle meanwhile does not matter: the change keeps its own vehicle.
       pending.current = { vehicle, bike: next };
       window.clearTimeout(timer.current);
       timer.current = window.setTimeout(() => {
+        timer.current = undefined;
         const job = pending.current;
+        // Still waiting for the account check: it saves the change when it answers.
+        if (!accountChecked.current) return;
         pending.current = null;
-        if (job) void saveToAccount(job.vehicle, job.bike);
+        if (job && hasAccount.current) void saveToAccount(job.vehicle, job.bike);
       }, SAVE_AFTER_MS);
     },
     [vehicle],
