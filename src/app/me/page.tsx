@@ -26,17 +26,18 @@ export default async function MePage({ searchParams }: Props) {
   const badgeRides = await rideBadgeData().catch(() => []);
   const lang = await langFromCookie();
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6">
-      <SiteNav current="/me" lang={lang} />
-      <h1 className="font-display text-3xl font-extrabold tracking-tight md:text-4xl">
-        {translate(lang, "me.title")}
-      </h1>
-      <LangProvider lang={lang}>
+    // The whole page, so the top bar's Menu (a client component) is in the language too.
+    <LangProvider lang={lang}>
+      <main className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6">
+        <SiteNav current="/me" lang={lang} />
+        <h1 className="font-display text-3xl font-extrabold tracking-tight md:text-4xl">
+          {translate(lang, "me.title")}
+        </h1>
         <RiderProvider>
           <MePanel linkFailed={linkFailed} badgeRides={badgeRides} />
         </RiderProvider>
-      </LangProvider>
-      <SiteFooter lang={lang} />
-    </main>
+        <SiteFooter lang={lang} />
+      </main>
+    </LangProvider>
   );
 }
