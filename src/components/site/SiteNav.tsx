@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { UpdatesBadge } from "@/components/community/UpdatesBadge";
+import { translate, type Lang } from "@/lib/i18n";
 import { SITE_NAME } from "@/lib/site";
 import { SiteMenu } from "./SiteMenu";
 import { ThemeToggle } from "./ThemeToggle";
@@ -11,10 +12,17 @@ export { SITE_LINKS, type SiteSection } from "./siteLinks";
  * The top bar of the content pages (rides, places, trips, about): the name and the site's links.
  * Phones keep Plan a ride and Near me in view and put the rest behind "Menu".
  */
-export function SiteNav({ current }: { current?: SiteSection }) {
+export function SiteNav({
+  current,
+  lang = "en",
+}: {
+  current?: SiteSection;
+  /** Pages that read the language cookie pass it; the static content pages stay English. */
+  lang?: Lang;
+}) {
   return (
     <nav
-      aria-label="Main"
+      aria-label={translate(lang, "nav.main")}
       // A container, so the links show in full only where the bar itself is wide enough (about 830
       // px): content pages are 640 to 1024 px wide on any screen, and a full bar wrapped onto two rows.
       className="@container flex flex-wrap items-center justify-between gap-x-4 gap-y-1"
@@ -42,7 +50,7 @@ export function SiteNav({ current }: { current?: SiteSection }) {
                     : "text-brand-dark dark:text-teal-300"
                 }`}
               >
-                {l.label}
+                {translate(lang, l.key)}
                 {l.href === "/me" && <UpdatesBadge />}
               </Link>
             </li>

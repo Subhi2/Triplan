@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/i18n/LangProvider";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { savedNickname } from "@/components/posts/postClient";
 import { NICKNAME_MAX, nicknameSchema } from "@/lib/community/schemas";
@@ -45,6 +46,7 @@ export function NicknamePrompt({
   onReady: (me: RiderMe) => void;
   onCancel?: () => void;
 }) {
+  const t = useT();
   const { setMe } = useRider();
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -56,7 +58,7 @@ export function NicknamePrompt({
       e.preventDefault();
       const parsed = nicknameSchema.safeParse(name);
       if (!parsed.success) {
-        setError("Pick a nickname of 1 to 24 characters.");
+        setError(t("me.nicknameRule"));
         return;
       }
       setBusy(true);
@@ -66,18 +68,18 @@ export function NicknamePrompt({
         setMe(me);
         onReady(me);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Could not save your nickname");
+        setError(err instanceof Error ? err.message : t("nick.saveFailed"));
       } finally {
         setBusy(false);
       }
     },
-    [name, onReady, setMe],
+    [name, onReady, setMe, t],
   );
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-2" aria-label="Pick a nickname">
+    <form onSubmit={submit} className="flex flex-col gap-2" aria-label={t("nick.form")}>
       <label className={label}>
-        Your nickname {why}
+        {t("nick.label")} {why}
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -87,10 +89,7 @@ export function NicknamePrompt({
           autoFocus
           className={field}
         />
-        <span className={hint}>
-          Other riders see only this name. No email or phone number is needed; your account lives on
-          this device until you keep it with an email.
-        </span>
+        <span className={hint}>{t("nick.hint")}</span>
       </label>
       {error && (
         <p role="alert" className={errorText}>
@@ -99,11 +98,11 @@ export function NicknamePrompt({
       )}
       <div className="flex flex-wrap gap-2">
         <button type="submit" disabled={busy} className={primaryButton}>
-          {busy ? "Saving…" : "Continue"}
+          {busy ? t("save.saving") : t("nick.continue")}
         </button>
         {onCancel && (
           <button type="button" onClick={onCancel} className={secondaryButton}>
-            Cancel
+            {t("near.cancel")}
           </button>
         )}
       </div>
