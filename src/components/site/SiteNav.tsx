@@ -19,13 +19,13 @@ export { SITE_LINKS, type SiteSection } from "./siteLinks";
  * more than the widest content page (about 75rem against 62rem), so they keep the Menu. Literal
  * class names, for Tailwind.
  */
-const FULL_BAR: Record<Lang, { wide: string; narrow: string; menu: string }> = {
+const FULL_BAR: Record<Lang, { wide: string; narrow: string; menu: string } | null> = {
   en: { wide: "hidden @[58rem]:block", narrow: "@max-[58rem]:hidden", menu: "@[58rem]:hidden" },
   hi: { wide: "hidden @[59rem]:block", narrow: "@max-[59rem]:hidden", menu: "@[59rem]:hidden" },
   mr: { wide: "hidden @[62rem]:block", narrow: "@max-[62rem]:hidden", menu: "@[62rem]:hidden" },
-  kn: { wide: "hidden", narrow: "hidden", menu: "" },
-  ta: { wide: "hidden", narrow: "hidden", menu: "" },
-  ml: { wide: "hidden", narrow: "hidden", menu: "" },
+  kn: null,
+  ta: null,
+  ml: null,
 };
 
 export function SiteNav({
@@ -52,13 +52,14 @@ export function SiteNav({
           {SITE_NAME}
         </Link>
         {/* A narrow bar has both in the Menu. */}
-        <ThemeToggle className={bar.narrow} />
-        <LangButton className={bar.narrow} />
+        {/* Where the links never show in full, both live in the Menu only. */}
+        {bar && <ThemeToggle className={bar.narrow} />}
+        {bar && <LangButton className={bar.narrow} />}
       </div>
       <div className="flex items-center gap-x-1">
         <ul className="flex flex-wrap items-center gap-x-1 text-sm font-bold">
           {SITE_LINKS.map((l) => (
-            <li key={l.href} className={l.primary ? "" : bar.wide}>
+            <li key={l.href} className={l.primary ? "" : (bar?.wide ?? "hidden")}>
               <Link
                 href={l.href}
                 aria-current={current === l.href ? "page" : undefined}
@@ -75,7 +76,7 @@ export function SiteNav({
           ))}
         </ul>
         <SiteMenu
-          className={bar.menu}
+          className={bar?.menu ?? ""}
           current={current}
           links={SITE_LINKS.filter((l) => !l.primary)}
         />

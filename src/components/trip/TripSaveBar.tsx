@@ -235,7 +235,8 @@ export function TripSaveBar({ saved, plan, defaultTitle, onSaved }: Props) {
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <span className="text-stone-600 dark:text-stone-400">{tr("save.keep")}</span>
-          <div className="flex items-center gap-3">
+          {/* Wraps where the words are long (Tamil, Malayalam) rather than widening the column. */}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             {plan && shareButtons}
             <button
               type="button"
