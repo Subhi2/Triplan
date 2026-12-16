@@ -1,17 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useLang, useT } from "@/components/i18n/LangProvider";
 import { formatDuration, formatKm } from "@/lib/format";
 import type { TripSummary } from "@/lib/savedTrip";
+import { localeOf } from "@/lib/i18n";
 import { deviceTripIds, forgetTrip, ownTripIds } from "@/lib/tripTokens";
-
-const updated = new Intl.DateTimeFormat("en-IN", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "Asia/Kolkata",
-});
 
 type State =
   | { kind: "loading" }
@@ -22,6 +17,18 @@ type State =
 export function DeviceTrips() {
   const [state, setState] = useState<State>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
+  const t = useT();
+  const lang = useLang();
+  const updated = useMemo(
+    () =>
+      new Intl.DateTimeFormat(localeOf(lang), {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        timeZone: "Asia/Kolkata",
+      }),
+    [lang],
+  );
 
   useEffect(() => {
     const ids = deviceTripIds();
@@ -48,18 +55,18 @@ export function DeviceTrips() {
   }, [attempt]);
 
   if (state.kind === "loading") {
-    return <p className="text-sm text-stone-600 dark:text-stone-400">Loading your trips…</p>;
+    return <p className="text-sm text-stone-600 dark:text-stone-400">{t("trips.loading")}</p>;
   }
   if (state.kind === "error") {
     return (
       <p role="alert" className="text-sm">
-        Could not load your trips.{" "}
+        {t("trips.loadFailed")}{" "}
         <button
           type="button"
           onClick={() => setAttempt((n) => n + 1)}
           className="text-brand dark:text-teal-300 inline-flex min-h-11 items-center font-medium hover:underline md:min-h-0"
         >
-          Try again
+          {t("trips.tryAgain")}
         </button>
       </p>
     );
@@ -67,31 +74,31 @@ export function DeviceTrips() {
   if (state.trips.length === 0) {
     return (
       <p className="text-sm text-stone-600 dark:text-stone-400">
-        No trips on this device yet. Plan a ride and press Save trip. Trips you open from a shared
-        link show up here too.
+        {t("trips.none")}
       </p>
     );
   }
   return (
-    <ul className="divide-y divide-stone-200 dark:divide-stone-800" aria-label="Your trips">
-      {state.trips.map((t) => (
-        <li key={t.id}>
+    <ul className="divide-y divide-stone-200 dark:divide-stone-800" aria-label={t("trips.title")}>
+      {state.trips.map((trip) => (
+        <li key={trip.id}>
           <Link
-            href={`/trips/${t.id}`}
+            href={`/trips/${trip.id}`}
             className="block rounded-md px-2 py-3 hover:bg-stone-100 dark:hover:bg-stone-900"
           >
-            <span className="block font-semibold">{t.title}</span>
+            <span className="block font-semibold">{trip.title}</span>
             <span className="block text-sm">
-              {t.from} → {t.to}
-              {t.viaCount > 0 && ` · ${t.viaCount} stop${t.viaCount > 1 ? "s" : ""}`}
+              {trip.from} → {trip.to}
+              {trip.viaCount > 0 &&
+                ` · ${trip.viaCount === 1 ? t("trips.oneStop") : t("trips.stops", { n: trip.viaCount })}`}
             </span>
             <span className="block text-xs text-stone-600 dark:text-stone-400">
               {[
-                t.viaLabel,
-                t.distanceKm !== null && formatKm(t.distanceKm * 1000),
-                t.durationMin !== null && formatDuration(t.durationMin),
-                t.vehicle === "bike" ? "Bike" : "Car",
-                `${state.own.has(t.id) ? "saved here" : "opened"} · ${updated.format(new Date(t.updatedAt))}`,
+                trip.viaLabel,
+                trip.distanceKm !== null && formatKm(trip.distanceKm * 1000),
+                trip.durationMin !== null && formatDuration(trip.durationMin),
+                t(trip.vehicle === "bike" ? "trip.bike" : "trip.car"),
+                `${t(state.own.has(trip.id) ? "trips.savedHere" : "trips.opened")} · ${updated.format(new Date(trip.updatedAt))}`,
               ]
                 .filter(Boolean)
                 .join(" · ")}

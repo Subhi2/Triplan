@@ -1,4 +1,8 @@
 import type { Messages } from "./en";
+import { ml as placeMl } from "./pages/place/ml";
+import { ml as ridesMl } from "./pages/rides/ml";
+import { ml as communityMl } from "./pages/community/ml";
+import { ml as infoMl } from "./pages/info/ml";
 
 /** Malayalam: a first draft written by AI, not yet checked by a native speaker (G12). */
 export const ml: Partial<Messages> = {
@@ -590,4 +594,9 @@ export const ml: Partial<Messages> = {
     "മറ്റ് യാത്രക്കാർ ഈ പേര് മാത്രം കാണും. ഇമെയിലോ ഫോൺ നമ്പറോ വേണ്ട; ഇമെയിലിനൊപ്പം സൂക്ഷിക്കുന്നതുവരെ അക്കൗണ്ട് ഈ ഉപകരണത്തിൽ തന്നെ.",
   "nick.continue": "തുടരുക",
   "nick.saveFailed": "നിങ്ങളുടെ വിളിപ്പേര് സൂക്ഷിക്കാനായില്ല",
+  // The content pages' words, one file per area (src/lib/messages/pages/).
+  ...placeMl,
+  ...ridesMl,
+  ...communityMl,
+  ...infoMl,
 };

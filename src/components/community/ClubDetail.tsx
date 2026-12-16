@@ -1,18 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useLang, useT } from "@/components/i18n/LangProvider";
 import type { PowPayload } from "@/components/posts/postClient";
 import { ShareButtons } from "@/components/site/ShareButtons";
-import {
-  canActOnClubMember,
-  canClub,
-  CLUB_ROLE_LABELS,
-  type ClubSeat,
-} from "@/lib/community/roles";
+import { canActOnClubMember, canClub, type ClubSeat } from "@/lib/community/roles";
 import type { ClubMemberAction } from "@/lib/community/schemas";
 import { clubInviteText } from "@/lib/community/shareText";
 import type { ClubMemberRow, ClubPublic, ClubView } from "@/lib/community/views";
+import { localeOf } from "@/lib/langs";
 import { GroupRideCard } from "./Cards";
 import { ClubForm } from "./ClubForm";
 import { NicknamePrompt, useRider } from "./RiderGate";
@@ -31,13 +28,6 @@ import {
   softButton,
 } from "./ui";
 
-const since = new Intl.DateTimeFormat("en-IN", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "Asia/Kolkata",
-});
-
 /** The buttons an owner or admin gets on one member or request. */
 function memberActions(me: ClubSeat | null, m: ClubMemberRow, self: boolean): ClubMemberAction[] {
   if (!canActOnClubMember(me, m, self)) return [];
@@ -50,17 +40,6 @@ function memberActions(me: ClubSeat | null, m: ClubMemberRow, self: boolean): Cl
     : [];
   return [...roles, "remove", "block"];
 }
-
-const ACTION_LABELS: Record<ClubMemberAction, string> = {
-  approve: "Approve",
-  decline: "Decline",
-  remove: "Remove",
-  block: "Block",
-  unblock: "Unblock",
-  make_admin: "Make admin",
-  make_member: "Make member",
-  make_owner: "Make owner",
-};
 
 function MemberList({
   title,
@@ -77,6 +56,18 @@ function MemberList({
   busy: boolean;
   onAct: (m: ClubMemberRow, a: ClubMemberAction) => void;
 }) {
+  const t = useT();
+  const lang = useLang();
+  const since = useMemo(
+    () =>
+      new Intl.DateTimeFormat(localeOf(lang), {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        timeZone: "Asia/Kolkata",
+      }),
+    [lang],
+  );
   if (rows.length === 0) return null;
   return (
     <section aria-label={title} className="flex flex-col gap-2">
@@ -92,11 +83,13 @@ function MemberList({
                 <span className="font-bold">{m.nickname}</span>
                 {m.status === "active" && m.role !== "member" && (
                   <span className="text-brand-dark text-xs font-bold uppercase dark:text-teal-300">
-                    {CLUB_ROLE_LABELS[m.role]}
+                    {t(`club.role.${m.role}`)}
                   </span>
                 )}
-                {m.riderId === myId && <span className={`text-xs ${muted}`}>(you)</span>}
-                <span className={`text-xs ${muted}`}>since {since.format(new Date(m.at))}</span>
+                {m.riderId === myId && <span className={`text-xs ${muted}`}>{t("club.you")}</span>}
+                <span className={`text-xs ${muted}`}>
+                  {t("club.since", { date: since.format(new Date(m.at)) })}
+                </span>
               </div>
               {m.note && <p className={`text-sm ${muted}`}>“{m.note}”</p>}
               {actions.length > 0 && (
@@ -115,7 +108,7 @@ function MemberList({
                             : secondaryButton
                       }
                     >
-                      {ACTION_LABELS[a]}
+                      {t(`club.act.${a}`)}
                     </button>
                   ))}
                 </div>
@@ -134,6 +127,7 @@ function MemberList({
  * link and the club's details. Loaded in the browser; the server renders the public header.
  */
 export function ClubDetail({ initial, invite }: { initial: ClubPublic; invite: string | null }) {
+  const t = useT();
   const { me, loading } = useRider();
   const [view, setView] = useState<ClubView | null>(null);
   const [asking, setAsking] = useState(false);
@@ -149,9 +143,9 @@ export function ClubDetail({ initial, invite }: { initial: ClubPublic; invite: s
     try {
       setView(await communityFetch<ClubView>(`/api/clubs/${slug}`));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load the club");
+      setError(err instanceof Error ? err.message : t("club.loadOneFailed"));
     }
-  }, [slug]);
+  }, [slug, t]);
 
   useEffect(() => {
     if (!loading) void reload();
@@ -165,7 +159,7 @@ export function ClubDetail({ initial, invite }: { initial: ClubPublic; invite: s
       await reload();
     } catch (err) {
       pow.current = null;
-      setError(err instanceof Error ? err.message : "That did not work");
+      setError(err instanceof Error ? err.message : t("club.failed"));
     } finally {
       setBusy(false);
     }
@@ -186,10 +180,10 @@ export function ClubDetail({ initial, invite }: { initial: ClubPublic; invite: s
   const act = (m: ClubMemberRow, action: ClubMemberAction) => {
     if (
       action === "make_owner" &&
-      !window.confirm(`Make ${m.nickname} the owner? You become an admin.`)
+      !window.confirm(t("club.makeOwnerConfirm", { name: m.nickname }))
     )
       return;
-    if (action === "block" && !window.confirm(`Block ${m.nickname} from this club?`)) return;
+    if (action === "block" && !window.confirm(t("club.blockConfirm", { name: m.nickname }))) return;
     void run(() =>
       communityFetch(`/api/clubs/${slug}/members/${m.riderId}`, {
         method: "POST",
@@ -211,14 +205,14 @@ export function ClubDetail({ initial, invite }: { initial: ClubPublic; invite: s
 
   return (
     <div className="flex flex-col gap-6">
-      <section aria-label="Your membership" className={`${card} flex flex-col gap-3`}>
+      <section aria-label={t("club.membership")} className={`${card} flex flex-col gap-3`}>
         {loading || !view ? (
-          <p className={muted}>Loading…</p>
+          <p className={muted}>{t("club.loading")}</p>
         ) : seat?.status === "blocked" ? (
-          <p className={muted}>You can&apos;t join this club.</p>
+          <p className={muted}>{t("club.cantJoin")}</p>
         ) : seat?.status === "pending" ? (
           <>
-            <p className="font-bold">You asked to join. The club&apos;s admins will decide.</p>
+            <p className="font-bold">{t("club.asked")}</p>
             <button
               type="button"
               disabled={busy}
@@ -227,17 +221,17 @@ export function ClubDetail({ initial, invite }: { initial: ClubPublic; invite: s
               }
               className={`${secondaryButton} self-start`}
             >
-              Take back my request
+              {t("club.takeBack")}
             </button>
           </>
         ) : isMember ? (
           <>
             <p className="font-bold">
-              You&apos;re{" "}
               {seat.role === "member"
-                ? "a member"
-                : `the club's ${CLUB_ROLE_LABELS[seat.role].toLowerCase()}`}
-              .
+                ? t("club.youreMember")
+                : seat.role === "owner"
+                  ? t("club.youreOwner")
+                  : t("club.youreAdmin")}
             </p>
             {view.whatsappUrl && (
               <a
@@ -246,13 +240,13 @@ export function ClubDetail({ initial, invite }: { initial: ClubPublic; invite: s
                 rel="noopener noreferrer"
                 className={`${softButton} self-start`}
               >
-                Open the club&apos;s WhatsApp group
+                {t("club.openWhatsApp")}
               </a>
             )}
             <div className="flex flex-wrap gap-2">
               {canClub(seat, "host_ride") && (
                 <Link href={`/group-rides/new?club=${slug}`} className={primaryButton}>
-                  Host a club ride
+                  {t("club.hostRide")}
                 </Link>
               )}
               {seat.role !== "owner" && (
@@ -260,7 +254,7 @@ export function ClubDetail({ initial, invite }: { initial: ClubPublic; invite: s
                   type="button"
                   disabled={busy}
                   onClick={() => {
-                    if (window.confirm("Leave this club?")) {
+                    if (window.confirm(t("club.leaveConfirm"))) {
                       void run(() =>
                         communityFetch(`/api/clubs/${slug}/members`, { method: "DELETE" }),
                       );
@@ -268,19 +262,17 @@ export function ClubDetail({ initial, invite }: { initial: ClubPublic; invite: s
                   }}
                   className={secondaryButton}
                 >
-                  Leave the club
+                  {t("club.leave")}
                 </button>
               )}
             </div>
           </>
         ) : club.joinPolicy === "invite" && !invite ? (
-          <p className={muted}>
-            This club takes members by invite link only. Ask a member for one.
-          </p>
+          <p className={muted}>{t("club.inviteOnly")}</p>
         ) : !me ? (
           asking ? (
             <NicknamePrompt
-              why="for the club"
+              why={t("club.whyJoin")}
               onReady={() => {}}
               onCancel={() => setAsking(false)}
             />
@@ -290,7 +282,7 @@ export function ClubDetail({ initial, invite }: { initial: ClubPublic; invite: s
               onClick={() => setAsking(true)}
               className={`${primaryButton} self-start`}
             >
-              {directJoin ? "Join the club" : "Ask to join"}
+              {directJoin ? t("club.joinClub") : t("club.ask")}
             </button>
           )
         ) : asking ? (
@@ -303,29 +295,33 @@ export function ClubDetail({ initial, invite }: { initial: ClubPublic; invite: s
           >
             {!directJoin && (
               <label className={label}>
-                A note for the admins (optional)
+                {t("club.noteLabel")}
                 <textarea
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   maxLength={300}
                   rows={2}
                   className={`${field} py-2`}
-                  placeholder="Your bike and how often you ride"
+                  placeholder={t("club.notePlaceholder")}
                 />
               </label>
             )}
             <div className="flex flex-wrap gap-2">
               <button type="submit" disabled={busy} className={primaryButton}>
-                {busy ? "Sending…" : directJoin ? "Join" : "Send request"}
+                {busy
+                  ? t("club.sending")
+                  : directJoin
+                    ? t("club.joinShort")
+                    : t("club.sendRequest")}
               </button>
               <button type="button" onClick={() => setAsking(false)} className={secondaryButton}>
-                Cancel
+                {t("club.cancel")}
               </button>
             </div>
           </form>
         ) : (
           <button type="button" onClick={startAsking} className={`${primaryButton} self-start`}>
-            {directJoin ? "Join the club" : "Ask to join"}
+            {directJoin ? t("club.joinClub") : t("club.ask")}
           </button>
         )}
         {error && (
@@ -335,10 +331,10 @@ export function ClubDetail({ initial, invite }: { initial: ClubPublic; invite: s
         )}
       </section>
 
-      <section aria-label="Coming rides" className="flex flex-col gap-3">
-        <h2 className="font-display text-xl font-bold">Coming rides</h2>
+      <section aria-label={t("club.coming")} className="flex flex-col gap-3">
+        <h2 className="font-display text-xl font-bold">{t("club.coming")}</h2>
         {(view?.rides ?? []).length === 0 ? (
-          <p className={muted}>No rides coming up yet.</p>
+          <p className={muted}>{t("club.noRides")}</p>
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2">
             {view!.rides!.map((r) => (
@@ -351,10 +347,10 @@ export function ClubDetail({ initial, invite }: { initial: ClubPublic; invite: s
       </section>
 
       {canManage && view && (
-        <section aria-label="Run the club" className={`${card} flex flex-col gap-4`}>
-          <h2 className="font-display text-xl font-bold">Run the club</h2>
+        <section aria-label={t("club.run")} className={`${card} flex flex-col gap-4`}>
+          <h2 className="font-display text-xl font-bold">{t("club.run")}</h2>
           <MemberList
-            title="Asking to join"
+            title={t("club.askingTitle")}
             rows={view.requests ?? []}
             seat={seat}
             myId={me?.id ?? null}
@@ -362,24 +358,24 @@ export function ClubDetail({ initial, invite }: { initial: ClubPublic; invite: s
             onAct={act}
           />
           {(view.requests ?? []).length === 0 && (
-            <p className={`text-sm ${muted}`}>No requests waiting.</p>
+            <p className={`text-sm ${muted}`}>{t("club.noRequests")}</p>
           )}
           <div className="flex flex-col gap-2">
-            <h3 className="font-bold">Invite link</h3>
+            <h3 className="font-bold">{t("club.inviteLink")}</h3>
             <p className={`text-sm ${muted}`}>
-              Riders with the link join without waiting. Making a new link stops the old one.
-              {view.hasInvite && !inviteLink && " A link is set."}
+              {t("club.inviteHelp")}
+              {view.hasInvite && !inviteLink && ` ${t("club.inviteSet")}`}
             </p>
             {inviteLink ? (
               <div className="flex flex-col gap-1">
                 <input
                   readOnly
                   value={inviteLink}
-                  aria-label="Invite link"
+                  aria-label={t("club.inviteLink")}
                   className={field}
                   onFocus={(e) => e.currentTarget.select()}
                 />
-                <span className={hint}>Shown once: copy or share it now.</span>
+                <span className={hint}>{t("club.shownOnce")}</span>
                 <ShareButtons
                   title={club.name}
                   text={clubInviteText(club.name)}
@@ -402,7 +398,7 @@ export function ClubDetail({ initial, invite }: { initial: ClubPublic; invite: s
                 }
                 className={`${secondaryButton} self-start`}
               >
-                {view.hasInvite ? "Make a new invite link" : "Make an invite link"}
+                {view.hasInvite ? t("club.newInvite") : t("club.makeInvite")}
               </button>
             )}
           </div>
@@ -419,16 +415,14 @@ export function ClubDetail({ initial, invite }: { initial: ClubPublic; invite: s
           ) : (
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => setEditing(true)} className={secondaryButton}>
-                Edit the club
+                {t("club.edit")}
               </button>
               {canClub(seat, "delete") && (
                 <button
                   type="button"
                   disabled={busy}
                   onClick={() => {
-                    if (
-                      window.confirm(`Delete ${club.name} and its rides? This can't be undone.`)
-                    ) {
+                    if (window.confirm(t("club.deleteConfirm", { name: club.name }))) {
                       void run(async () => {
                         await communityFetch(`/api/clubs/${slug}`, { method: "DELETE" });
                         window.location.assign("/clubs");
@@ -437,7 +431,7 @@ export function ClubDetail({ initial, invite }: { initial: ClubPublic; invite: s
                   }}
                   className={dangerButton}
                 >
-                  Delete the club
+                  {t("club.delete")}
                 </button>
               )}
             </div>
@@ -447,7 +441,7 @@ export function ClubDetail({ initial, invite }: { initial: ClubPublic; invite: s
 
       {view?.members && (
         <MemberList
-          title="Members"
+          title={t("club.membersTitle")}
           rows={view.members}
           seat={seat}
           myId={me?.id ?? null}
@@ -457,7 +451,7 @@ export function ClubDetail({ initial, invite }: { initial: ClubPublic; invite: s
       )}
       {canManage && view?.blocked && (
         <MemberList
-          title="Blocked"
+          title={t("club.blockedTitle")}
           rows={view.blocked}
           seat={seat}
           myId={me?.id ?? null}

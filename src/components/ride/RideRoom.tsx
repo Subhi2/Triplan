@@ -2,10 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { fillParts } from "@/components/i18n/fillParts";
+import { useLang, useT } from "@/components/i18n/LangProvider";
 import { DynamicMapLibreView } from "@/components/map/DynamicMapView";
 import { useWakeLock } from "@/components/geo/useWakeLock";
 import { ShareButtons } from "@/components/site/ShareButtons";
 import type { LngLat } from "@/lib/geo";
+import { localeOf } from "@/lib/langs";
 import {
   newRiderId,
   nicknameSchema,
@@ -31,13 +34,6 @@ interface Props {
 }
 
 const NICKNAME_KEY = "ride-nickname";
-const time = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
-
-function seenAgo(s: number): string {
-  if (s < 60) return "just now";
-  if (s < 3600) return `${Math.round(s / 60)} min ago`;
-  return `${Math.round(s / 3600)} h ago`;
-}
 
 const button =
   "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-bold md:min-h-9";
@@ -48,6 +44,23 @@ const button =
  * and travels only on the room's channel: never stored, logged or sent to our server.
  */
 export function RideRoom({ room, routeId, title, follow }: Props) {
+  const t = useT();
+  const lang = useLang();
+  // English keeps the phone's own clock style; other languages their own.
+  const time = useMemo(
+    () =>
+      new Intl.DateTimeFormat(lang === "en" ? undefined : localeOf(lang), {
+        hour: "numeric",
+        minute: "2-digit",
+      }),
+    [lang],
+  );
+  const seenAgo = (s: number): string =>
+    s < 60
+      ? t("room.justNow")
+      : s < 3600
+        ? t("room.minAgo", { n: Math.round(s / 60) })
+        : t("room.hAgo", { n: Math.round(s / 3600) });
   // One id per tab, made once (the server render has none: it is never shown).
   const [meId] = useState<string | null>(() =>
     typeof window === "undefined" ? null : newRiderId(),
@@ -144,14 +157,14 @@ export function RideRoom({ room, routeId, title, follow }: Props) {
         }
       },
       () => {
-        setNotice("Your position is not available. Allow location for this site and try again.");
+        setNotice(t("room.noPosition"));
         setSharing(false);
       },
       { enableHighAccuracy: true, maximumAge: 5000 },
     );
     const timer = setInterval(() => {
       if (Date.now() - started > ROOM_MAX_MS) {
-        setNotice("Sharing stopped after 12 hours. Tap Share my position to start again.");
+        setNotice(t("room.stopped"));
         setSharing(false);
         return;
       }
@@ -164,7 +177,7 @@ export function RideRoom({ room, routeId, title, follow }: Props) {
       fix.current = null;
       setMyLocation(null);
     };
-  }, [sharing, meId]);
+  }, [sharing, meId, t]);
 
   const riders = useMemo(
     () => (meId ? ridersView(presence, positions, meId, myLocation, now) : []),
@@ -206,22 +219,22 @@ export function RideRoom({ room, routeId, title, follow }: Props) {
     <div className="flex flex-col gap-4">
       <header className="flex flex-col gap-1">
         <Link href="/" className="text-brand-dark text-sm font-bold dark:text-teal-300">
-          ← Planner
+          {t("room.planner")}
         </Link>
-        <h1 className="font-display text-2xl font-extrabold tracking-tight">Ride together</h1>
+        <h1 className="font-display text-2xl font-extrabold tracking-tight">{t("room.title")}</h1>
         {title && <p className="text-stone-700 dark:text-stone-300">{title}</p>}
       </header>
 
       {failed && (
         <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-          Could not join the room. Check the connection and open the link again.
+          {t("room.joinFailed")}
         </p>
       )}
 
       {!follow && !name && (
         <form onSubmit={chooseName} data-ready={ready || undefined} className="flex flex-col gap-2">
           <label htmlFor="nickname" className="text-sm font-bold">
-            Your name in the group
+            {t("room.nameLabel")}
           </label>
           <div className="flex gap-2">
             <input
@@ -236,20 +249,15 @@ export function RideRoom({ room, routeId, title, follow }: Props) {
               disabled={!ready}
               className={`${button} bg-brand text-white disabled:opacity-60`}
             >
-              Join
+              {t("room.join")}
             </button>
           </div>
-          <p className="text-xs text-stone-600 dark:text-stone-400">
-            Only the group sees it. Your position is shared only after you tap Share my position.
-          </p>
+          <p className="text-xs text-stone-600 dark:text-stone-400">{t("room.nameHint")}</p>
         </form>
       )}
 
       {follow && (
-        <p className="text-sm text-stone-700 dark:text-stone-300">
-          You are following the group. Your position is not shared, and riders do not see you in the
-          list.
-        </p>
+        <p className="text-sm text-stone-700 dark:text-stone-300">{t("room.following")}</p>
       )}
 
       {!follow && name && (
@@ -261,7 +269,7 @@ export function RideRoom({ room, routeId, title, follow }: Props) {
                 onClick={() => setSharing(false)}
                 className={`${button} border border-stone-300 dark:border-stone-600`}
               >
-                Stop sharing
+                {t("room.stop")}
               </button>
             ) : (
               <button
@@ -272,7 +280,7 @@ export function RideRoom({ room, routeId, title, follow }: Props) {
                 }}
                 className={`${button} bg-brand text-white`}
               >
-                Share my position
+                {t("room.share")}
               </button>
             )}
             <button
@@ -281,15 +289,12 @@ export function RideRoom({ room, routeId, title, follow }: Props) {
               onClick={() => setPinMode(!pinMode)}
               className={`${button} border border-stone-300 dark:border-stone-600`}
             >
-              {pinMode ? "Tap the map…" : "Drop a regroup pin"}
+              {pinMode ? t("room.tapMap") : t("room.dropPin")}
             </button>
           </div>
           {sharing && (
             <p role="status" className="text-xs text-stone-600 dark:text-stone-400">
-              Sharing every 10 seconds with the group only, never stored.{" "}
-              {wakeLock === "held"
-                ? "The screen stays on."
-                : "Keep the screen on: sharing pauses when it locks."}
+              {t("room.sharingNote")} {wakeLock === "held" ? t("room.screenOn") : t("room.keepOn")}
             </p>
           )}
         </div>
@@ -302,46 +307,58 @@ export function RideRoom({ room, routeId, title, follow }: Props) {
 
       {pin && (
         <p className="text-sm">
-          <span className="font-bold">Regroup</span> pin from {pin.by} at {time.format(pin.at)}.
+          {fillParts(t("room.pin"), {
+            regroup: <span className="font-bold">{t("room.regroup")}</span>,
+            name: pin.by,
+            time: time.format(pin.at),
+          })}
         </p>
       )}
 
       <section aria-labelledby="riders-heading" className="flex flex-col gap-1">
         <h2 id="riders-heading" className="font-display text-lg font-bold">
-          In the room
+          {t("room.inRoom")}
         </h2>
-        <ul aria-label="Riders" className="divide-y divide-stone-200 dark:divide-stone-800">
+        <ul
+          aria-label={t("room.riders")}
+          className="divide-y divide-stone-200 dark:divide-stone-800"
+        >
           {riders.map((r) => (
             <li key={r.id} className="flex min-h-11 items-center justify-between gap-2 py-1.5">
               <span className="font-bold">
                 {r.name}
-                {r.me && <span className="font-normal text-stone-600 dark:text-stone-400"> (you)</span>}
+                {r.me && (
+                  <span className="font-normal text-stone-600 dark:text-stone-400">
+                    {" "}
+                    {t("room.you")}
+                  </span>
+                )}
               </span>
               <span className="text-sm text-stone-600 dark:text-stone-400">
                 {r.me
                   ? sharing
-                    ? "sharing"
-                    : "not sharing"
+                    ? t("room.sharing")
+                    : t("room.notSharing")
                   : r.location
-                    ? `${r.distanceKm !== null ? `${r.distanceKm.toFixed(1)} km away · ` : ""}${seenAgo(r.seenAgoS ?? 0)}`
-                    : "not sharing"}
+                    ? `${r.distanceKm !== null ? `${t("room.away", { km: r.distanceKm.toFixed(1) })} · ` : ""}${seenAgo(r.seenAgoS ?? 0)}`
+                    : t("room.notSharing")}
               </span>
             </li>
           ))}
         </ul>
         {riders.length === 0 && (
-          <p className="text-sm text-stone-600 dark:text-stone-400">No riders yet.</p>
+          <p className="text-sm text-stone-600 dark:text-stone-400">{t("room.noRiders")}</p>
         )}
         {followers > 0 && (
           <p className="text-xs text-stone-600 dark:text-stone-400">
-            {followers} following from home.
+            {t("room.followers", { n: followers })}
           </p>
         )}
       </section>
 
       {!follow && (
-        <section aria-label="Invite" className="flex flex-col gap-1">
-          <p className="text-sm font-bold">Invite the group</p>
+        <section aria-label={t("room.inviteLabel")} className="flex flex-col gap-1">
+          <p className="text-sm font-bold">{t("room.invite")}</p>
           <ShareButtons
             title="Ride together"
             text={title ? `Ride together: ${title}` : "Ride together"}
@@ -354,14 +371,14 @@ export function RideRoom({ room, routeId, title, follow }: Props) {
               const href = `${window.location.origin}${followPath}`;
               try {
                 await navigator.clipboard.writeText(href);
-                setNotice("Family link copied: it shows the group without sharing a position.");
+                setNotice(t("room.familyCopied"));
               } catch {
-                setNotice(`Family link: ${href}`);
+                setNotice(t("room.familyLink", { href }));
               }
             }}
             className="text-brand-dark inline-flex min-h-11 items-center self-start text-sm font-bold hover:underline md:min-h-0 dark:text-teal-300"
           >
-            Copy a follow link for family
+            {t("room.copyFollow")}
           </button>
         </section>
       )}

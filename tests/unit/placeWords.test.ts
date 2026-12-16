@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { translate, type Lang, type MessageKey } from "@/lib/i18n";
 import { bestTimeWords, categoryWords, detourWords } from "@/lib/placeWords";
+import "@/server/messages";
 
 const t =
   (lang: Lang) =>

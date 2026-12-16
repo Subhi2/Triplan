@@ -2,15 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { useT } from "@/components/i18n/LangProvider";
 import type { PowPayload } from "@/components/posts/postClient";
 import type { LngLat } from "@/lib/geo";
 import {
   CLUB_ABOUT_MAX,
-  CLUB_JOIN_LABELS,
   CLUB_JOIN_POLICIES,
   CLUB_NAME_MAX,
   clubInputSchema,
-  COMMUNITY_VEHICLE_LABELS,
   COMMUNITY_VEHICLES,
   type ClubInput,
 } from "@/lib/community/schemas";
@@ -18,6 +17,7 @@ import type { ClubSummary } from "@/lib/community/views";
 import { trackEvent } from "@/lib/track";
 import { NicknamePrompt, useRider } from "./RiderGate";
 import { communityFetch, startProofOfWork } from "./riderSession";
+import { fillParts } from "@/components/i18n/fillParts";
 import {
   chip,
   chipOff,
@@ -47,6 +47,7 @@ export function ClubForm({
   onSaved?: () => void;
   onCancel?: () => void;
 }) {
+  const t = useT();
   const router = useRouter();
   const { me, loading } = useRider();
   const [name, setName] = useState(initial?.name ?? "");
@@ -69,7 +70,7 @@ export function ClubForm({
   function locate() {
     navigator.geolocation?.getCurrentPosition(
       (p) => setHomePoint([round3(p.coords.longitude), round3(p.coords.latitude)]),
-      () => setError("Could not get your location. The club works without it."),
+      () => setError(t("club.noLocationForm")),
       { maximumAge: 600_000, timeout: 15_000 },
     );
   }
@@ -89,10 +90,10 @@ export function ClubForm({
       const issue = parsed.error.issues[0];
       setError(
         issue?.path[0] === "name"
-          ? "Give the club a name of 3 to 60 characters."
+          ? t("club.nameRule")
           : issue?.path[0] === "homeLabel"
-            ? "Say where the club rides from (a town or city)."
-            : (issue?.message ?? "Check the form."),
+            ? t("club.homeRule")
+            : (issue?.message ?? t("club.checkForm")),
       );
       return;
     }
@@ -118,23 +119,23 @@ export function ClubForm({
       }
     } catch (err) {
       pow.current = null;
-      setError(err instanceof Error ? err.message : "Could not save the club");
+      setError(err instanceof Error ? err.message : t("club.saveFailed"));
     } finally {
       setBusy(false);
     }
   }
 
   if (loading) return null;
-  if (!me && !slug) return <NicknamePrompt why="as the club's owner" onReady={() => {}} />;
+  if (!me && !slug) return <NicknamePrompt why={t("club.whyOwner")} onReady={() => {}} />;
 
   return (
     <form
       onSubmit={submit}
       className="flex flex-col gap-4"
-      aria-label={slug ? "Edit club" : "Start a club"}
+      aria-label={slug ? t("club.editLabel") : t("club.newTitle")}
     >
       <label className={label}>
-        Club name
+        {t("club.name")}
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -145,12 +146,12 @@ export function ClubForm({
       </label>
       <div className="flex flex-col gap-1">
         <label className={label}>
-          Rides from
+          {t("club.ridesFrom")}
           <input
             value={homeLabel}
             onChange={(e) => setHomeLabel(e.target.value)}
             maxLength={60}
-            placeholder="Town the club rides from"
+            placeholder={t("club.ridesFromPlaceholder")}
             required
             className={field}
           />
@@ -159,42 +160,43 @@ export function ClubForm({
         <p className={hint}>
           {homePoint ? (
             <>
-              Shown to riders near you.{" "}
+              {t("club.shownNear")}{" "}
               <button
                 type="button"
                 onClick={() => setHomePoint(null)}
                 className="inline-flex min-h-11 items-center font-bold underline md:min-h-0"
               >
-                Remove the location
+                {t("club.removeLocation")}
               </button>
             </>
           ) : (
-            <>
-              <button
-                type="button"
-                onClick={locate}
-                className="inline-flex min-h-11 items-center font-bold underline md:min-h-0"
-              >
-                Use my location
-              </button>{" "}
-              to show the club to riders nearby (rounded to about 100 m).
-            </>
+            fillParts(t("club.useLocationHint"), {
+              button: (
+                <button
+                  type="button"
+                  onClick={locate}
+                  className="inline-flex min-h-11 items-center font-bold underline md:min-h-0"
+                >
+                  {t("club.useLocation")}
+                </button>
+              ),
+            })
           )}
         </p>
       </div>
       <label className={label}>
-        About the club
+        {t("club.about")}
         <textarea
           value={about}
           onChange={(e) => setAbout(e.target.value)}
           maxLength={CLUB_ABOUT_MAX}
           rows={4}
           className={`${field} py-2`}
-          placeholder="What rides you do and how the group rides"
+          placeholder={t("club.aboutPlaceholder")}
         />
       </label>
       <fieldset className="flex flex-col gap-2">
-        <legend className="text-sm font-bold">Who rides</legend>
+        <legend className="text-sm font-bold">{t("club.whoRides")}</legend>
         <div className="flex flex-wrap gap-2">
           {COMMUNITY_VEHICLES.map((v) => (
             <button
@@ -204,13 +206,13 @@ export function ClubForm({
               onClick={() => setVehicle(v)}
               className={`${chip} ${vehicle === v ? chipOn : chipOff}`}
             >
-              {COMMUNITY_VEHICLE_LABELS[v]}
+              {t(`club.vehicle.${v}`)}
             </button>
           ))}
         </div>
       </fieldset>
       <fieldset className="flex flex-col gap-2">
-        <legend className="text-sm font-bold">Joining</legend>
+        <legend className="text-sm font-bold">{t("club.joining")}</legend>
         <div className="flex flex-wrap gap-2">
           {CLUB_JOIN_POLICIES.map((p) => (
             <button
@@ -220,20 +222,14 @@ export function ClubForm({
               onClick={() => setJoinPolicy(p)}
               className={`${chip} ${joinPolicy === p ? chipOn : chipOff}`}
             >
-              {CLUB_JOIN_LABELS[p]}
+              {t(`club.join.${p}`)}
             </button>
           ))}
         </div>
-        <span className={hint}>
-          {joinPolicy === "open"
-            ? "Riders join with one tap."
-            : joinPolicy === "approval"
-              ? "You and the club's admins say yes to each rider."
-              : "Only riders with your invite link get in."}
-        </span>
+        <span className={hint}>{t(`club.joinHint.${joinPolicy}`)}</span>
       </fieldset>
       <label className={label}>
-        WhatsApp group link (optional)
+        {t("club.whatsapp")}
         <input
           value={whatsapp}
           onChange={(e) => setWhatsapp(e.target.value)}
@@ -241,7 +237,7 @@ export function ClubForm({
           placeholder="https://chat.whatsapp.com/…"
           className={field}
         />
-        <span className={hint}>Only the club&apos;s members see it.</span>
+        <span className={hint}>{t("club.whatsappHint")}</span>
       </label>
       {error && (
         <p role="alert" className={errorText}>
@@ -250,11 +246,11 @@ export function ClubForm({
       )}
       <div className="flex flex-wrap gap-2">
         <button type="submit" disabled={busy} className={primaryButton}>
-          {busy ? "Saving…" : slug ? "Save changes" : "Start the club"}
+          {busy ? t("club.saving") : slug ? t("club.saveChanges") : t("club.startIt")}
         </button>
         {onCancel && (
           <button type="button" onClick={onCancel} className={secondaryButton}>
-            Cancel
+            {t("club.cancel")}
           </button>
         )}
       </div>

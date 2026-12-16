@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useT } from "@/components/i18n/LangProvider";
 import type { MeUpdates } from "@/lib/community/views";
 import { lastSeenUpdates, mayHaveRider } from "./riderSession";
 
@@ -43,6 +44,7 @@ export function useUpdatesCount(enabled = true): number {
 
 /** The count as a small badge (nothing at 0); its text reads ", 2 new" to screen readers. */
 export function UpdatesCount({ count }: { count: number }) {
+  const t = useT();
   if (count === 0) return null;
   return (
     <span
@@ -51,7 +53,7 @@ export function UpdatesCount({ count }: { count: number }) {
     >
       <span className="sr-only">, </span>
       {count > 9 ? "9+" : count}
-      <span className="sr-only"> new</span>
+      <span className="sr-only"> {t("grp.updatesNew")}</span>
     </span>
   );
 }

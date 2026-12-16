@@ -1,16 +1,19 @@
 "use client";
 
 import Link from "next/link";
+import { useT } from "@/components/i18n/LangProvider";
 import { useState } from "react";
 import type { ClubSummary } from "@/lib/community/views";
 import { ClubCard } from "./Cards";
 import { communityFetch } from "./riderSession";
 import { chip, chipOff, chipOn, errorText, field, muted, primaryButton } from "./ui";
+import { fillParts } from "@/components/i18n/fillParts";
 
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
 
 /** The club list with a search by name or town, and "near me" (position rounded, never kept). */
 export function ClubBrowser({ initial }: { initial: ClubSummary[] }) {
+  const t = useT();
   const [clubs, setClubs] = useState(initial);
   const [q, setQ] = useState("");
   const [near, setNear] = useState(false);
@@ -21,7 +24,7 @@ export function ClubBrowser({ initial }: { initial: ClubSummary[] }) {
     try {
       setClubs((await communityFetch<{ clubs: ClubSummary[] }>(`/api/clubs?${params}`)).clubs);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load clubs");
+      setError(err instanceof Error ? err.message : t("club.loadFailed"));
     }
   }
 
@@ -47,7 +50,7 @@ export function ClubBrowser({ initial }: { initial: ClubSummary[] }) {
           }),
         );
       },
-      () => setError("Could not get your location."),
+      () => setError(t("club.noLocation")),
       { maximumAge: 600_000, timeout: 15_000 },
     );
   }
@@ -59,12 +62,12 @@ export function ClubBrowser({ initial }: { initial: ClubSummary[] }) {
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Club or town"
-            aria-label="Search clubs"
+            placeholder={t("club.searchPlaceholder")}
+            aria-label={t("club.searchLabel")}
             className={field}
           />
           <button type="submit" className={chip + " " + chipOff}>
-            Search
+            {t("club.search")}
           </button>
         </form>
         <button
@@ -73,7 +76,7 @@ export function ClubBrowser({ initial }: { initial: ClubSummary[] }) {
           onClick={nearMe}
           className={`${chip} ${near ? chipOn : chipOff}`}
         >
-          Near me
+          {t("club.nearMe")}
         </button>
       </div>
       {error && (
@@ -83,17 +86,19 @@ export function ClubBrowser({ initial }: { initial: ClubSummary[] }) {
       )}
       {clubs.length === 0 ? (
         <p className={muted}>
-          No clubs here yet.{" "}
-          <Link
-            href="/clubs/new"
-            className="text-brand-dark font-bold hover:underline dark:text-teal-300"
-          >
-            Start the first one
-          </Link>
-          .
+          {fillParts(t("club.noneHere"), {
+            link: (
+              <Link
+                href="/clubs/new"
+                className="text-brand-dark font-bold hover:underline dark:text-teal-300"
+              >
+                {t("club.startFirst")}
+              </Link>
+            ),
+          })}
         </p>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Clubs">
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label={t("club.listLabel")}>
           {clubs.map((c) => (
             <li key={c.slug}>
               <ClubCard club={c} />
@@ -102,7 +107,7 @@ export function ClubBrowser({ initial }: { initial: ClubSummary[] }) {
         </ul>
       )}
       <Link href="/clubs/new" className={`${primaryButton} self-start`}>
-        Start a club
+        {t("club.newTitle")}
       </Link>
     </div>
   );

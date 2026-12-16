@@ -1,46 +1,17 @@
+"use client";
+
 import Link from "next/link";
+import { useLang, useT } from "@/components/i18n/LangProvider";
 import { formatDuration, formatKm } from "@/lib/format";
-import {
-  CLUB_ROLE_LABELS,
-  RIDE_ROLE_LABELS,
-  type ClubRole,
-  type ClubStatus,
-  type RideRole,
-  type RideStatus,
-} from "@/lib/community/roles";
-import {
-  CLUB_JOIN_LABELS,
-  COMMUNITY_VEHICLE_LABELS,
-  RIDE_PACE_LABELS,
-} from "@/lib/community/schemas";
-import { formatRideTime } from "@/lib/community/shareText";
+import type { ClubRole, ClubStatus, RideRole, RideStatus } from "@/lib/community/roles";
 import type { ClubSummary, GroupRideState, GroupRideSummary } from "@/lib/community/views";
 import { card, muted } from "./ui";
-
-const STATE_LABELS: Record<GroupRideState, string> = {
-  open: "Seats open",
-  full: "Full · waitlist",
-  cancelled: "Called off",
-  past: "Ridden",
-};
-
-const RIDE_STATUS_LABELS: Record<RideStatus, string> = {
-  pending: "Asked to join",
-  approved: "You're in",
-  waitlist: "On the waitlist",
-  declined: "Not this time",
-  left: "Left",
-  removed: "Removed",
-};
-
-const CLUB_STATUS_LABELS: Record<ClubStatus, string> = {
-  pending: "Asked to join",
-  active: "Member",
-  blocked: "Blocked",
-};
+import { rideTimeIn } from "./words";
+import { fillParts } from "@/components/i18n/fillParts";
 
 /** "Seats open" in teal, "Full" and "Called off" in the warning colour. */
 export function RideStateChip({ state, seatsLeft }: { state: GroupRideState; seatsLeft: number }) {
+  const t = useT();
   const tone =
     state === "open"
       ? "bg-brand-tint text-brand-dark dark:bg-teal-950 dark:text-teal-200"
@@ -54,10 +25,10 @@ export function RideStateChip({ state, seatsLeft }: { state: GroupRideState; sea
       {state === "open" ? (
         <>
           <span className="tabular mr-1 font-mono">{seatsLeft}</span>
-          {seatsLeft === 1 ? "seat left" : "seats left"}
+          {seatsLeft === 1 ? t("grp.seatLeft") : t("grp.seatsLeft")}
         </>
       ) : (
-        STATE_LABELS[state]
+        t(`grp.state.${state}`)
       )}
     </span>
   );
@@ -71,6 +42,8 @@ export function GroupRideCard({
   ride: GroupRideSummary;
   seat?: { role: RideRole; status: RideStatus };
 }) {
+  const t = useT();
+  const lang = useLang();
   return (
     <Link
       href={`/group-rides/${ride.id}`}
@@ -78,28 +51,31 @@ export function GroupRideCard({
       className={`${card} group flex flex-col gap-2 hover:border-stone-400`}
     >
       <span className="tabular text-brand-dark font-mono text-sm font-semibold dark:text-teal-300">
-        {formatRideTime(ride.startsAt)}
+        {rideTimeIn(lang, ride.startsAt)}
       </span>
       <span className="font-display text-lg leading-tight font-bold group-hover:underline">
         {ride.title}
       </span>
       <span className={`text-sm ${muted}`}>
-        {ride.from} → {ride.to} · meet in {ride.meetLabel}
+        {ride.from} → {ride.to} · {t("grp.meetIn", { place: ride.meetLabel })}
       </span>
       <span className="tabular flex flex-wrap gap-x-3 font-mono text-sm">
         {ride.distanceKm !== null && <span>{formatKm(ride.distanceKm * 1000)}</span>}
         {ride.durationMin !== null && <span>{formatDuration(ride.durationMin)}</span>}
       </span>
       <span className={`text-sm ${muted}`}>
-        {COMMUNITY_VEHICLE_LABELS[ride.vehicle]} · {RIDE_PACE_LABELS[ride.pace]} pace · hosted by{" "}
-        <span className="font-bold text-stone-900 dark:text-stone-100">{ride.host}</span>
+        {t(`club.vehicle.${ride.vehicle}`)} ·{" "}
+        {t("grp.paceOf", { pace: t(`grp.pace.${ride.pace}`) })} ·{" "}
+        {fillParts(t("grp.hostedByLower"), {
+          host: <span className="font-bold text-stone-900 dark:text-stone-100">{ride.host}</span>,
+        })}
         {ride.club && <> · {ride.club.name}</>}
       </span>
       <span className="mt-auto flex flex-wrap items-center gap-2">
         <RideStateChip state={ride.state} seatsLeft={ride.seatsLeft} />
         {seat && (
           <span className="rounded-full bg-stone-900 px-2.5 py-0.5 text-xs font-bold text-white dark:bg-stone-100 dark:text-stone-900">
-            {seat.role === "rider" ? RIDE_STATUS_LABELS[seat.status] : RIDE_ROLE_LABELS[seat.role]}
+            {seat.role === "rider" ? t(`grp.seat.${seat.status}`) : t(`grp.role.${seat.role}`)}
           </span>
         )}
       </span>
@@ -115,6 +91,7 @@ export function ClubCard({
   club: ClubSummary;
   seat?: { role: ClubRole; status: ClubStatus };
 }) {
+  const t = useT();
   return (
     <Link
       href={`/clubs/${club.slug}`}
@@ -125,20 +102,21 @@ export function ClubCard({
         {club.name}
       </span>
       <span className={`text-sm ${muted}`}>
-        {club.homeLabel} · {COMMUNITY_VEHICLE_LABELS[club.vehicle]} ·{" "}
-        {CLUB_JOIN_LABELS[club.joinPolicy]}
+        {club.homeLabel} · {t(`club.vehicle.${club.vehicle}`)} · {t(`club.join.${club.joinPolicy}`)}
       </span>
       <span className="tabular flex flex-wrap gap-x-3 font-mono text-sm">
         <span>
-          {club.members} {club.members === 1 ? "member" : "members"}
+          {club.members === 1 ? t("club.oneMember") : t("club.nMembers", { n: club.members })}
         </span>
         <span>
-          {club.upcomingRides} {club.upcomingRides === 1 ? "ride coming" : "rides coming"}
+          {club.upcomingRides === 1
+            ? t("club.oneRideComing")
+            : t("club.nRidesComing", { n: club.upcomingRides })}
         </span>
       </span>
       {seat && (
         <span className="mt-1 self-start rounded-full bg-stone-900 px-2.5 py-0.5 text-xs font-bold text-white dark:bg-stone-100 dark:text-stone-900">
-          {seat.status === "active" ? CLUB_ROLE_LABELS[seat.role] : CLUB_STATUS_LABELS[seat.status]}
+          {seat.status === "active" ? t(`club.role.${seat.role}`) : t(`club.status.${seat.status}`)}
         </span>
       )}
     </Link>

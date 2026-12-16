@@ -6,6 +6,8 @@ import { kn } from "@/lib/messages/kn";
 import { ml } from "@/lib/messages/ml";
 import { mr } from "@/lib/messages/mr";
 import { ta } from "@/lib/messages/ta";
+// Server code loads every draft; the browser gets only its page's language.
+import "@/server/messages";
 
 describe("languages (G12)", () => {
   it("reads the cookie, English for anything else", () => {

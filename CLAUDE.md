@@ -158,5 +158,5 @@ NEXT_PUBLIC_COMMUNITY_AUTH=       # tests only: "local" uses signed test account
 - Only `/embed/*` may be framed by other sites; embeds draw our own sketch and data, never Google content.
 - "Ask this route" questions go to Anthropic and are never stored or logged; the answer may name only places and rules from the route's own data.
 - Share to Triplan never follows or fetches a Google short link; a shared file is read on the phone like an opened GPX.
-- The app's own words live in `src/lib/messages/`; add every new UI string there (English first), and keep the drafts marked unchecked until a native speaker checks them.
+- The app's own words live in `src/lib/messages/`; add every new UI string there (English first), and keep the drafts marked unchecked until a native speaker checks them. Client code never imports a draft (`src/lib/messages/<lang>.ts` other than `en`, or `src/server/messages.ts`): a server page in a language wraps itself in `PageLang`, which hands the browser that one language (docs/02, "Languages").
 - YouTube API data is refreshed or deleted within 30 days (YouTube developer policies); keep the video id and our own extracted facts (phase 6).

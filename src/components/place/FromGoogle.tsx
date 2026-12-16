@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useLang, useT } from "@/components/i18n/LangProvider";
+import { localeOf } from "@/lib/i18n";
 import { googleEnabled } from "@/lib/google";
 import { googlePhotoUrl, type GoogleAuthor, type GoogleGapFill } from "@/lib/googleGap";
 
@@ -74,6 +76,7 @@ const LONG_REVIEW = 240;
 
 function ReviewText({ text }: { text: string }) {
   const [open, setOpen] = useState(false);
+  const t = useT();
   const long = text.length > LONG_REVIEW;
   return (
     <>
@@ -89,7 +92,7 @@ function ReviewText({ text }: { text: string }) {
           aria-expanded={open}
           className="text-brand-dark inline-flex min-h-11 min-w-11 items-center text-sm font-bold hover:underline md:min-h-0 dark:text-teal-300"
         >
-          {open ? "Less" : "More"}
+          {open ? t("pd.less") : t("pd.more")}
         </button>
       )}
     </>
@@ -99,6 +102,8 @@ function ReviewText({ text }: { text: string }) {
 export function FromGoogle({ slug, placeName, ownPhotos, ownReviews, headingLevel }: Props) {
   const [fill, setFill] = useState<GoogleGapFill | null>(null);
   const wanted = googleEnabled && hasGap(ownPhotos, ownReviews);
+  const t = useT();
+  const lang = useLang();
 
   useEffect(() => {
     setFill(null);
@@ -117,20 +122,20 @@ export function FromGoogle({ slug, placeName, ownPhotos, ownReviews, headingLeve
   const H = headingLevel === 2 ? "h2" : "h3";
 
   return (
-    <section className="animate-rise flex flex-col gap-3" aria-label="From Google">
+    <section className="animate-rise flex flex-col gap-3" aria-label={t("pd.fromGoogle")}>
       <H className="font-display text-lg font-bold tracking-tight">
-        From Google
+        {t("pd.fromGoogle")}
         {fill.rating !== null && (
           <span className="ml-2 text-sm font-normal">
             <span aria-hidden className="text-marigold dark:text-amber-400">
               ★{" "}
             </span>
-            <span className="sr-only">Rated </span>
+            <span className="sr-only">{t("place.rated")} </span>
             {fill.rating.toFixed(1)}
             {fill.ratingCount !== null && (
               <span className="text-stone-600 dark:text-stone-400">
                 {" "}
-                ({fill.ratingCount.toLocaleString("en-IN")})
+                ({fill.ratingCount.toLocaleString(localeOf(lang))})
               </span>
             )}
           </span>
@@ -140,14 +145,18 @@ export function FromGoogle({ slug, placeName, ownPhotos, ownReviews, headingLeve
       {fill.photos.length > 0 && (
         <ul
           className="-mx-1 flex snap-x scroll-px-1 gap-2 overflow-x-auto px-1 pb-1"
-          aria-label="Photos from Google"
+          aria-label={t("pd.googlePhotos")}
         >
           {fill.photos.map((p, i) => (
             <li key={p.name} className="w-72 shrink-0 snap-start">
               <figure>
                 <GooglePhoto
                   name={p.name}
-                  alt={`${placeName}${p.authors[0] ? `, photo by ${p.authors[0].displayName}` : ""}`}
+                  alt={
+                    p.authors[0]
+                      ? t("pd.photoBy", { place: placeName, author: p.authors[0].displayName })
+                      : placeName
+                  }
                   now={i === 0}
                 />
                 <figcaption className="mt-1 truncate text-xs text-stone-600 dark:text-stone-400">
@@ -159,7 +168,7 @@ export function FromGoogle({ slug, placeName, ownPhotos, ownReviews, headingLeve
                       </span>
                     ))
                   ) : (
-                    <>Google user</>
+                    <>{t("pd.googleUser")}</>
                   )}{" "}
                   · Google Maps
                 </figcaption>
@@ -190,7 +199,7 @@ export function FromGoogle({ slug, placeName, ownPhotos, ownReviews, headingLeve
                   <span aria-hidden className="text-marigold dark:text-amber-400">
                     ★{" "}
                   </span>
-                  <span className="sr-only">Rated </span>
+                  <span className="sr-only">{t("place.rated")} </span>
                   {r.rating} · <Author author={r.author} />
                   <span className="text-stone-600 dark:text-stone-400"> · {r.relativeTime}</span>
                 </span>
@@ -202,7 +211,7 @@ export function FromGoogle({ slug, placeName, ownPhotos, ownReviews, headingLeve
       )}
 
       <p className="text-xs text-stone-500 dark:text-stone-400">
-        Photos and reviews from Google Maps
+        {t("pd.googleCredit")}
         {fill.googleMapsUri && (
           <>
             {" · "}
@@ -212,7 +221,7 @@ export function FromGoogle({ slug, placeName, ownPhotos, ownReviews, headingLeve
               target="_blank"
               className="text-brand inline-flex min-h-11 items-center underline md:min-h-0 dark:text-teal-300"
             >
-              See all on Google Maps
+              {t("pd.googleAll")}
             </a>
           </>
         )}

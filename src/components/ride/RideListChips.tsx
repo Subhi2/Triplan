@@ -1,6 +1,8 @@
 "use client";
 
+import { useT } from "@/components/i18n/LangProvider";
 import { RIDE_LISTS, rideInList, type ListRide, type RideListKey } from "@/lib/rideLists";
+import { rideListWords } from "@/lib/rideWords";
 import { chipOff, chipOn } from "@/components/ui/chips";
 
 const chip =
@@ -19,13 +21,15 @@ export function RideListChips({
   value: RideListKey | null;
   onChange: (key: RideListKey | null) => void;
 }) {
+  const t = useT();
   const lists = RIDE_LISTS.map((l) => ({
     ...l,
+    ...rideListWords(t, l.key),
     count: rides.filter((r) => rideInList(r, l.key)).length,
   })).filter((l) => l.count > 0);
   if (lists.length === 0) return null;
   return (
-    <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Curated lists">
+    <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("rides.lists")}>
       {lists.map((l) => (
         <button
           key={l.key}

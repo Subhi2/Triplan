@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useT } from "@/components/i18n/LangProvider";
 import { PHOTO_MAX_BYTES, PHOTO_TYPES } from "@/lib/riderPosts";
 import { nicknameSchema } from "@/lib/rideRoom";
 import {
@@ -28,6 +29,7 @@ export function PhotoForm({ slug, placeName }: { slug: string; placeName: string
   const [consent, setConsent] = useState(false);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const pow = useRef<Promise<PowPayload> | null>(null);
+  const t = useT();
 
   function start() {
     setOpen(true);
@@ -40,18 +42,18 @@ export function PhotoForm({ slug, placeName }: { slug: string; placeName: string
     e.preventDefault();
     const name = nicknameSchema.safeParse(nickname);
     const problem = !file
-      ? "Choose a photo."
+      ? t("pd.photo.choose")
       : !(PHOTO_TYPES as readonly string[]).includes(file.type)
-        ? "Use a JPEG, PNG or WebP photo."
+        ? t("pd.photo.type")
         : file.size > PHOTO_MAX_BYTES
-          ? "The photo is over 8 MB."
+          ? t("pd.photo.big")
           : !name.success
-            ? "Add a name to credit the photo to."
+            ? t("pd.photo.name")
             : !consent
-              ? "Tick the box to say you took it."
+              ? t("pd.photo.consent")
               : null;
     if (problem || !file || !name.success) {
-      setStatus({ kind: "error", message: problem ?? "Check the photo." });
+      setStatus({ kind: "error", message: problem ?? t("pd.photo.check") });
       return;
     }
     setStatus({ kind: "sending" });
@@ -79,10 +81,10 @@ export function PhotoForm({ slug, placeName }: { slug: string; placeName: string
         kind: "error",
         message:
           err instanceof PostsClosed
-            ? "Photos are not open yet."
+            ? t("pd.photo.closed")
             : err instanceof Error
               ? err.message
-              : "Could not send the photo.",
+              : t("pd.photo.failed"),
       });
     }
   }
@@ -95,17 +97,17 @@ export function PhotoForm({ slug, placeName }: { slug: string; placeName: string
           onClick={start}
           className={`${button} self-start border border-stone-300 dark:border-stone-600`}
         >
-          Add a photo
+          {t("pd.photo.add")}
         </button>
       )}
       {open && (
         <form
           onSubmit={send}
-          aria-label={`Photo of ${placeName}`}
+          aria-label={t("pd.photo.form", { place: placeName })}
           className="flex flex-col gap-3 rounded-xl border border-stone-200 p-3 dark:border-stone-700"
         >
           <label className="flex flex-col gap-1 text-sm font-bold">
-            Photo (JPEG, PNG or WebP, up to 8 MB)
+            {t("pd.photo.file")}
             <input
               type="file"
               accept={PHOTO_TYPES.join(",")}
@@ -114,7 +116,7 @@ export function PhotoForm({ slug, placeName }: { slug: string; placeName: string
             />
           </label>
           <label className="flex flex-col gap-1 text-sm font-bold">
-            Credit it to
+            {t("pd.photo.credit")}
             <input
               value={nickname}
               onChange={(e) => setNickname(e.target.value)}
@@ -130,10 +132,7 @@ export function PhotoForm({ slug, placeName }: { slug: string; placeName: string
               onChange={(e) => setConsent(e.target.checked)}
               className="mt-1 size-4"
             />
-            <span>
-              I took this photo and let Triplan show it with my name. The location and camera
-              details in the file are removed.
-            </span>
+            <span>{t("pd.photo.consentText")}</span>
           </label>
           <div className="flex flex-wrap gap-2">
             <button
@@ -141,21 +140,21 @@ export function PhotoForm({ slug, placeName }: { slug: string; placeName: string
               disabled={status.kind === "sending"}
               className={`${button} bg-brand text-white disabled:opacity-60`}
             >
-              {status.kind === "sending" ? "Sending…" : "Send photo"}
+              {status.kind === "sending" ? t("pd.sending") : t("pd.photo.send")}
             </button>
             <button
               type="button"
               onClick={() => setOpen(false)}
               className={`${button} border border-stone-300 dark:border-stone-600`}
             >
-              Cancel
+              {t("pd.cancel")}
             </button>
           </div>
         </form>
       )}
       <p role="status" aria-live="polite" className="text-sm">
         {status.kind === "sent"
-          ? "Thanks. Your photo shows here once it has been checked."
+          ? t("pd.photo.thanks")
           : status.kind === "error"
             ? status.message
             : null}

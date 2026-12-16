@@ -4,6 +4,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import type { Feature, LineString, Point } from "geojson";
 import maplibregl, { type GeoJSONSource, type Map as MapLibreMap } from "maplibre-gl";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useT } from "@/components/i18n/LangProvider";
 import { categoryStyle } from "@/lib/categories";
 import { climbAt, elevationAt, type ElevationProfile } from "@/lib/elevation";
 import {
@@ -21,6 +22,7 @@ import {
 import { formatMetres } from "@/lib/format";
 import type { LngLat } from "@/lib/geo";
 import { detourLabel, type PlaceAlong } from "@/lib/places";
+import { categoryWords, detourWords } from "@/lib/placeWords";
 import { TERRAIN_CREDIT_SHORT, terrainTilesUrl } from "@/lib/terrain";
 import { trackEvent } from "@/lib/track";
 import {
@@ -35,6 +37,7 @@ import {
 import { canEncodeVideoHere, createVideoWriter, type VideoWriter } from "./encodeVideo";
 import { storyFileName } from "./StoryShare";
 import { Modal } from "@/components/ui/Modal";
+import { fillParts } from "@/components/i18n/fillParts";
 
 const MAP_STYLE =
   process.env.NEXT_PUBLIC_MAP_STYLE_URL || "https://tiles.openfreemap.org/styles/liberty";
@@ -190,6 +193,8 @@ type RecordState =
  */
 export default function RidePreview(props: RidePreviewProps) {
   const { geometry, ghats, hairpinKm, profile, places, onClose } = props;
+  // `tr`, not `t`: t is the share of the ride flown in this file.
+  const tr = useT();
   const coords = geometry.coordinates as LngLat[];
   const path = useMemo(
     () => buildFlyPath(coords, ghats, [...hairpinKm, ...places.map((p) => p.kmFromStart)]),
@@ -624,7 +629,7 @@ export default function RidePreview(props: RidePreviewProps) {
     } catch (err) {
       console.warn("The ride video failed", err);
       await writer?.cancel().catch(() => undefined);
-      setRecord({ status: "error", message: "The video could not be made on this device." });
+      setRecord({ status: "error", message: tr("rides.pvFailed") });
     } finally {
       if (renderingRef.current === job) renderingRef.current = null;
       setPortrait(null);
@@ -657,7 +662,7 @@ export default function RidePreview(props: RidePreviewProps) {
 
   return (
     <Modal
-      label={`3D ride preview: ${props.title}`}
+      label={tr("rides.pvLabel", { title: props.title })}
       onClose={onClose}
       className="bg-stone-900 text-stone-900"
     >
@@ -671,15 +676,12 @@ export default function RidePreview(props: RidePreviewProps) {
 
       {failed && (
         <div className="absolute inset-0 flex items-center justify-center bg-stone-100 p-6 text-center">
-          <p className="max-w-sm text-base">
-            The 3D preview needs WebGL, which this browser or device does not offer. The elevation
-            profile under the route cards shows the same ups and downs.
-          </p>
+          <p className="max-w-sm text-base">{tr("rides.pvNoWebgl")}</p>
         </div>
       )}
       {!ready && !failed && (
         <p className="absolute inset-x-0 top-1/2 text-center text-sm text-stone-100">
-          Loading the terrain…
+          {tr("rides.pvLoading")}
         </p>
       )}
 
@@ -688,11 +690,14 @@ export default function RidePreview(props: RidePreviewProps) {
         <div className="rounded-2xl bg-white/90 px-3.5 py-2.5 shadow-sm backdrop-blur-md">
           <p className="font-display truncate text-base leading-tight font-bold">{props.title}</p>
           <p className="mt-0.5 text-sm text-stone-600">
-            km{" "}
-            <span className="tabular font-mono font-semibold text-stone-900" data-hud-km>
-              {km.toFixed(1)}
-            </span>{" "}
-            of <span className="tabular font-mono">{path.totalKm.toFixed(0)}</span>
+            {fillParts(tr("rides.pvKmOf"), {
+              km: (
+                <span className="tabular font-mono font-semibold text-stone-900" data-hud-km>
+                  {km.toFixed(1)}
+                </span>
+              ),
+              total: <span className="tabular font-mono">{path.totalKm.toFixed(0)}</span>,
+            })}
             {height !== null && (
               <>
                 {" · "}
@@ -707,12 +712,14 @@ export default function RidePreview(props: RidePreviewProps) {
           <p className="flex gap-1.5">
             {inGhat && (
               <span className="bg-ghat rounded-full px-2.5 py-1 text-xs font-bold text-white">
-                Ghat
+                {tr("prof.ghat")}
               </span>
             )}
             {climb && (
               <span className="rounded-full bg-white/90 px-2.5 py-1 text-xs font-bold shadow-sm">
-                {climb.dir === "up" ? "Climbing" : "Descending"} {climb.gradePct}%
+                {tr(climb.dir === "up" ? "rides.pvClimbing" : "rides.pvDescending", {
+                  pct: climb.gradePct,
+                })}
               </span>
             )}
           </p>
@@ -723,7 +730,7 @@ export default function RidePreview(props: RidePreviewProps) {
         ref={closeButton}
         type="button"
         onClick={onClose}
-        aria-label="Close the preview"
+        aria-label={tr("rides.pvClose")}
         className="absolute top-[max(0.75rem,env(safe-area-inset-top))] right-3 flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-xl font-bold shadow-sm backdrop-blur-md"
       >
         ×
@@ -754,8 +761,8 @@ export default function RidePreview(props: RidePreviewProps) {
                   className="h-2 w-2 rounded-full"
                   style={{ background: categoryStyle(card.category).color }}
                 />
-                {categoryStyle(card.category).name} · km {Math.round(card.kmFromStart)} ·{" "}
-                {detourLabel(card.detourKm)}
+                {categoryWords(tr, card.category)} · km {Math.round(card.kmFromStart)} ·{" "}
+                {detourWords(tr, card.detourKm)}
               </span>
             </span>
           </div>
@@ -780,10 +787,14 @@ export default function RidePreview(props: RidePreviewProps) {
               {playing ? <PauseIcon /> : <PlayIcon />}
               {/* Below 360 px the icon alone, so the speeds stay on its row. */}
               <span className="max-[359px]:sr-only">
-                {playing ? "Pause" : hud.t >= 1 ? "Play again" : "Play"}
+                {tr(playing ? "rides.pvPause" : hud.t >= 1 ? "rides.pvReplay" : "rides.pvPlay")}
               </span>
             </button>
-            <div role="group" aria-label="Speed" className="flex rounded-xl bg-stone-100 p-1">
+            <div
+              role="group"
+              aria-label={tr("rides.pvSpeed")}
+              className="flex rounded-xl bg-stone-100 p-1"
+            >
               {SPEEDS.map((s) => (
                 <button
                   key={s}
@@ -800,7 +811,7 @@ export default function RidePreview(props: RidePreviewProps) {
             </div>
             {simplified && (
               <span className="hidden text-xs text-stone-600 sm:inline">
-                Simplified for this device
+                {tr("rides.pvSimplified")}
               </span>
             )}
             {canRecord && ready && record.status !== "recording" && (
@@ -810,7 +821,7 @@ export default function RidePreview(props: RidePreviewProps) {
                 className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-xl border border-stone-300 px-3 text-sm font-bold"
               >
                 <span aria-hidden className="h-3 w-3 rounded-full bg-red-600" />
-                Save video
+                {tr("rides.pvSave")}
               </button>
             )}
           </div>
@@ -821,17 +832,20 @@ export default function RidePreview(props: RidePreviewProps) {
             >
               <span aria-hidden className="h-3 w-3 animate-pulse rounded-full bg-red-500" />
               <span className="flex-1">
-                Making a {VIDEO_SECONDS} s video ·{" "}
-                <span className="tabular font-mono">
-                  {record.status === "recording" ? Math.round(record.progress * 100) : 0}%
-                </span>
+                {fillParts(tr("rides.pvMaking", { s: VIDEO_SECONDS }), {
+                  pct: (
+                    <span className="tabular font-mono">
+                      {record.status === "recording" ? Math.round(record.progress * 100) : 0}%
+                    </span>
+                  ),
+                })}
               </span>
               <button
                 type="button"
                 onClick={cancelRecording}
                 className="min-h-11 rounded-lg px-3 font-bold underline md:min-h-9"
               >
-                Cancel
+                {tr("rides.cancel")}
               </button>
             </div>
           )}
@@ -862,6 +876,7 @@ function SavedVideo({
   title: string;
   onClose: () => void;
 }) {
+  const t = useT();
   const canShare = typeof navigator !== "undefined" && !!navigator.canShare?.({ files: [file] });
   function download() {
     trackEvent("video_saved");
@@ -876,15 +891,15 @@ function SavedVideo({
     <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/70 p-4">
       <div
         role="group"
-        aria-label="Your ride video"
+        aria-label={t("rides.pvVideo")}
         className="flex max-h-full w-full max-w-sm flex-col gap-3 rounded-2xl bg-white p-4 shadow-xl"
       >
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-lg font-bold">Your ride video</h2>
+          <h2 className="font-display text-lg font-bold">{t("rides.pvVideo")}</h2>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close the video"
+            aria-label={t("rides.pvCloseVideo")}
             className="flex h-11 w-11 items-center justify-center rounded-full text-xl hover:bg-stone-100"
           >
             ×
@@ -903,12 +918,12 @@ function SavedVideo({
               type="button"
               onClick={() =>
                 void navigator
-                  .share({ files: [file], title, text: `${title}, planned on Triplan` })
+                  .share({ files: [file], title, text: t("rides.pvShareText", { title }) })
                   .catch(() => undefined)
               }
               className="bg-brand min-h-12 flex-1 rounded-xl px-4 font-bold text-white"
             >
-              Share
+              {t("share.share")}
             </button>
           )}
           <button
@@ -916,12 +931,12 @@ function SavedVideo({
             onClick={download}
             className="min-h-12 flex-1 rounded-xl border border-stone-300 px-4 font-bold"
           >
-            Download
+            {t("story.download")}
           </button>
         </div>
         <p className="text-xs text-stone-600">
-          {file.type.includes("mp4") ? "MP4" : "WebM"} · {Math.round(file.size / 100_000) / 10} MB ·
-          map and terrain credits are in the video.
+          {file.type.includes("mp4") ? "MP4" : "WebM"} · {Math.round(file.size / 100_000) / 10} MB ·{" "}
+          {t("rides.pvCredits")}
         </p>
       </div>
     </div>
@@ -940,6 +955,7 @@ function ScrubTrack({
   km: number;
   onScrub: (km: number) => void;
 }) {
+  const t = useT();
   const share = totalKm > 0 ? km / totalKm : 0;
   let area: string | null = null;
   if (profile) {
@@ -983,8 +999,8 @@ function ScrubTrack({
         max={Math.round(totalKm * 10)}
         value={Math.round(km * 10)}
         onChange={(e) => onScrub(Number(e.target.value) / 10)}
-        aria-label="Position along the route"
-        aria-valuetext={`km ${km.toFixed(1)} of ${totalKm.toFixed(0)}`}
+        aria-label={t("rides.pvPosition")}
+        aria-valuetext={t("rides.pvKmOf", { km: km.toFixed(1), total: totalKm.toFixed(0) })}
         className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
       />
       <span

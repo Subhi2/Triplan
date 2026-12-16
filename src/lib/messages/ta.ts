@@ -1,4 +1,8 @@
 import type { Messages } from "./en";
+import { ta as placeTa } from "./pages/place/ta";
+import { ta as ridesTa } from "./pages/rides/ta";
+import { ta as communityTa } from "./pages/community/ta";
+import { ta as infoTa } from "./pages/info/ta";
 
 /** Tamil: a first draft written by AI, not yet checked by a native speaker (G12). */
 export const ta: Partial<Messages> = {
@@ -599,4 +603,9 @@ export const ta: Partial<Messages> = {
     "மற்ற பயணிகள் இந்தப் பெயரை மட்டுமே பார்ப்பார்கள். மின்னஞ்சலோ தொலைபேசி எண்ணோ தேவையில்லை; மின்னஞ்சலுடன் வைக்கும் வரை உங்கள் கணக்கு இந்தச் சாதனத்திலேயே இருக்கும்.",
   "nick.continue": "தொடர்க",
   "nick.saveFailed": "உங்கள் புனைபெயரைச் சேமிக்க முடியவில்லை",
+  // The content pages' words, one file per area (src/lib/messages/pages/).
+  ...placeTa,
+  ...ridesTa,
+  ...communityTa,
+  ...infoTa,
 };

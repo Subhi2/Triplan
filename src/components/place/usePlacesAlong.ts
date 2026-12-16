@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useT } from "@/components/i18n/LangProvider";
 import { ROUTE_ID_PATTERN, type PlaceAlong } from "@/lib/places";
 import type { CorridorKm, RouteOption } from "@/lib/trip";
 
@@ -29,6 +30,8 @@ export function usePlacesAlong(
   const last = useRef<{ routeId: string; places: PlaceAlong[] } | null>(null);
   // A string, so a new array with the same categories does not reload.
   const categoryKey = categories?.join(",") ?? "";
+  // Stable for a language, so it does not reload the places.
+  const t = useT();
 
   useEffect(() => {
     if (!route) {
@@ -63,12 +66,12 @@ export function usePlacesAlong(
       if (ctrl.signal.aborted) return;
       setState({
         status: "error",
-        message: err instanceof Error ? err.message : "Could not load places",
+        message: err instanceof Error ? err.message : t("pd.loadPlacesFailed"),
         retry: () => setAttempt((n) => n + 1),
       });
     });
     return () => ctrl.abort();
-  }, [route, corridorKm, categoryKey, openPlaces, attempt]);
+  }, [route, corridorKm, categoryKey, openPlaces, attempt, t]);
 
   return state;
 }

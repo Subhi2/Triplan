@@ -1,4 +1,8 @@
 import type { Messages } from "./en";
+import { kn as placeKn } from "./pages/place/kn";
+import { kn as ridesKn } from "./pages/rides/kn";
+import { kn as communityKn } from "./pages/community/kn";
+import { kn as infoKn } from "./pages/info/kn";
 
 /** Kannada: a first draft written by AI, not yet checked by a native speaker (G12). */
 export const kn: Partial<Messages> = {
@@ -585,4 +589,9 @@ export const kn: Partial<Messages> = {
     "ಇತರ ಸವಾರರು ಈ ಹೆಸರನ್ನು ಮಾತ್ರ ನೋಡುತ್ತಾರೆ. ಇಮೇಲ್ ಅಥವಾ ಫೋನ್ ಸಂಖ್ಯೆ ಬೇಕಿಲ್ಲ; ಇಮೇಲ್‌ನೊಂದಿಗೆ ಉಳಿಸುವವರೆಗೆ ನಿಮ್ಮ ಖಾತೆ ಈ ಸಾಧನದಲ್ಲೇ ಇರುತ್ತದೆ.",
   "nick.continue": "ಮುಂದುವರಿಸಿ",
   "nick.saveFailed": "ನಿಮ್ಮ ಅಡ್ಡಹೆಸರು ಉಳಿಸಲಾಗಲಿಲ್ಲ",
+  // The content pages' words, one file per area (src/lib/messages/pages/).
+  ...placeKn,
+  ...ridesKn,
+  ...communityKn,
+  ...infoKn,
 };

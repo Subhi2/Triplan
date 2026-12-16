@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useT } from "@/components/i18n/LangProvider";
 import { CountUp } from "@/components/motion/CountUp";
 import { CrownList } from "@/components/motion/CrownList";
 import { ridePlannerUrl, type RidePhoto, type RideSummary } from "@/lib/rides";
@@ -16,18 +19,19 @@ export function FamousRidesStrip({
   /** A credited photo per ride slug, where one of our own exists near its road. */
   photos?: Record<string, RidePhoto[]>;
 }) {
+  const t = useT();
   if (rides.length === 0) return null;
   return (
     <section aria-labelledby="try-a-ride" className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between gap-2">
         <h2 id="try-a-ride" className="font-display text-[17px] font-bold tracking-tight">
-          Try a famous ride
+          {t("rides.try")}
         </h2>
         <Link
           href="/rides"
           className="text-brand-dark inline-flex min-h-11 items-center text-sm font-bold hover:underline md:min-h-0 dark:text-teal-300"
         >
-          All rides
+          {t("rides.allRides")}
         </Link>
       </div>
       <CrownList
@@ -55,7 +59,7 @@ export function FamousRidesStrip({
                 {r.hairpins > 0 && (
                   <>
                     {" · "}
-                    <CountUp value={r.hairpins} fromServer /> hairpins
+                    <CountUp value={r.hairpins} fromServer /> {t("card.hairpins")}
                   </>
                 )}
               </span>

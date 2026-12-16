@@ -1,4 +1,8 @@
 import type { Messages } from "./en";
+import { mr as placeMr } from "./pages/place/mr";
+import { mr as ridesMr } from "./pages/rides/mr";
+import { mr as communityMr } from "./pages/community/mr";
+import { mr as infoMr } from "./pages/info/mr";
 
 /** Marathi: a first draft written by AI, not yet checked by a native speaker (G12). */
 export const mr: Partial<Messages> = {
@@ -581,4 +585,9 @@ export const mr: Partial<Messages> = {
     "इतर रायडर्सना फक्त हेच नाव दिसते. ईमेल किंवा फोन नंबर लागत नाही; ईमेलसोबत ठेवेपर्यंत तुमचे खाते याच उपकरणावर राहते.",
   "nick.continue": "पुढे चला",
   "nick.saveFailed": "तुमचे टोपणनाव साठवता आले नाही",
+  // The content pages' words, one file per area (src/lib/messages/pages/).
+  ...placeMr,
+  ...ridesMr,
+  ...communityMr,
+  ...infoMr,
 };

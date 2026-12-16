@@ -9,7 +9,7 @@ import { powKey } from "@/server/services/proofOfWork";
 import { listRides, rideGalleries } from "@/server/services/rideService";
 import { ViewportHintProvider } from "@/components/ui/ViewportHint";
 import { viewportHint } from "@/server/viewportHint";
-import { LangProvider } from "@/components/i18n/LangProvider";
+import { PageLang } from "@/server/PageLang";
 import { langFromCookie } from "@/server/lang";
 
 /** Famous rides for "Try a famous ride", read at most hourly; none if the database is down. */
@@ -67,7 +67,7 @@ export default async function HomePage() {
   // the screen from the start (src/lib/viewport.ts).
   return (
     <ViewportHintProvider hint={hint}>
-      <LangProvider lang={lang}>
+      <PageLang lang={lang}>
         <Suspense>
           <Planner
             famousRides={rides}
@@ -76,7 +76,7 @@ export default async function HomePage() {
             postsOpen={powKey() !== null}
           />
         </Suspense>
-      </LangProvider>
+      </PageLang>
     </ViewportHintProvider>
   );
 }

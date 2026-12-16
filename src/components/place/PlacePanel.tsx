@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { useLang, useT } from "@/components/i18n/LangProvider";
 import type { PlaceDetail } from "@/lib/placeDetail";
 import type { Vehicle } from "@/lib/trip";
 import { PlaceDetailView } from "./PlaceDetailView";
@@ -9,7 +10,8 @@ import { PlaceDetailView } from "./PlaceDetailView";
 type DetailState =
   | { status: "loading" }
   | { status: "ok"; place: PlaceDetail }
-  | { status: "error"; message: string };
+  /** `message` null: no reason given, say it in the reader's language. */
+  | { status: "error"; message: string | null };
 
 // Place details change rarely; keep the ones opened in this visit.
 const cache = new Map<string, PlaceDetail>();
@@ -39,7 +41,7 @@ function usePlaceDetail(slug: string): DetailState {
         if (ctrl.signal.aborted) return;
         setState({
           status: "error",
-          message: err instanceof Error ? err.message : "Could not load the place",
+          message: err instanceof Error ? err.message : null,
         });
       });
     return () => ctrl.abort();
@@ -61,6 +63,8 @@ interface Props {
 /** A place's details in the planner (the side panel on desktop, the bottom sheet on mobile). */
 export function PlacePanel({ slug, name, along, vehicle, tripAction, onBack }: Props) {
   const state = usePlaceDetail(slug);
+  const t = useT();
+  const lang = useLang();
   const top = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
@@ -94,13 +98,13 @@ export function PlacePanel({ slug, name, along, vehicle, tripAction, onBack }: P
           >
             <path d="M15 5l-7 7 7 7" />
           </svg>
-          All places
+          {t("pd.allPlaces")}
         </button>
         <Link
           href={`/place/${slug}`}
           className="inline-flex min-h-11 items-center text-sm font-bold text-stone-600 hover:underline md:min-h-9 dark:text-stone-400"
         >
-          Open full page
+          {t("pd.openFull")}
         </Link>
       </div>
       {state.status === "loading" && (
@@ -109,7 +113,7 @@ export function PlacePanel({ slug, name, along, vehicle, tripAction, onBack }: P
             {name}
           </h2>
           {tripAction && <div className="flex flex-wrap gap-2">{tripAction}</div>}
-          <p className="text-sm text-stone-600 dark:text-stone-400">Loading details…</p>
+          <p className="text-sm text-stone-600 dark:text-stone-400">{t("pd.loading")}</p>
           <div aria-hidden className="shimmer h-44 rounded-2xl" />
         </>
       )}
@@ -120,7 +124,7 @@ export function PlacePanel({ slug, name, along, vehicle, tripAction, onBack }: P
           </h2>
           {tripAction && <div className="flex flex-wrap gap-2">{tripAction}</div>}
           <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-            {state.message}
+            {state.message ?? t("pd.loadFailed")}
           </p>
         </>
       )}
@@ -133,6 +137,7 @@ export function PlacePanel({ slug, name, along, vehicle, tripAction, onBack }: P
           along={along}
           vehicle={vehicle}
           actions={tripAction}
+          lang={lang}
         />
       )}
     </div>

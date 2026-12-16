@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { NicknamePrompt, RiderProvider } from "@/components/community/RiderGate";
+import { useT } from "@/components/i18n/LangProvider";
 import { useRideMarks } from "@/components/community/useRideMarks";
 import {
   card,
@@ -31,6 +32,7 @@ export function MarkRide({ rideSlug }: { rideSlug: string }) {
 const today = () => new Date().toISOString().slice(0, 10);
 
 function MarkRideBody({ rideSlug }: { rideSlug: string }) {
+  const t = useT();
   const { me, marks, loading, save, remove } = useRideMarks();
   const mark = marks[rideSlug];
   const [asking, setAsking] = useState<null | "pending" | "done">(null);
@@ -47,7 +49,7 @@ function MarkRideBody({ rideSlug }: { rideSlug: string }) {
       await job();
       setEditing(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save. Try again.");
+      setError(err instanceof Error ? err.message : t("rides.saveFailed"));
     } finally {
       setBusy(false);
     }
@@ -63,9 +65,9 @@ function MarkRideBody({ rideSlug }: { rideSlug: string }) {
 
   if (asking && !me) {
     return (
-      <section aria-label="Your bucket list" className={`${card} flex flex-col gap-2`}>
+      <section aria-label={t("rides.yourList")} className={`${card} flex flex-col gap-2`}>
         <NicknamePrompt
-          why="to keep your bucket list"
+          why={t("rides.why")}
           onCancel={() => setAsking(null)}
           onReady={() => {
             // The rider exists now; carry on with what they tapped.
@@ -86,7 +88,7 @@ function MarkRideBody({ rideSlug }: { rideSlug: string }) {
   if (editing) {
     return (
       <form
-        aria-label="Mark this ride done"
+        aria-label={t("rides.markDoneForm")}
         className={`${card} flex flex-col gap-3`}
         onSubmit={(e) => {
           e.preventDefault();
@@ -94,7 +96,7 @@ function MarkRideBody({ rideSlug }: { rideSlug: string }) {
         }}
       >
         <label className={label}>
-          When did you ride it?
+          {t("rides.whenRode")}
           <input
             type="date"
             value={doneOn}
@@ -104,7 +106,7 @@ function MarkRideBody({ rideSlug }: { rideSlug: string }) {
           />
         </label>
         <label className={label}>
-          A note, only for you (optional)
+          {t("rides.note")}
           <textarea
             value={note}
             maxLength={RIDE_MARK_NOTE_MAX}
@@ -120,10 +122,10 @@ function MarkRideBody({ rideSlug }: { rideSlug: string }) {
         )}
         <div className="flex flex-wrap gap-2">
           <button type="submit" disabled={busy} className={primaryButton}>
-            {busy ? "Saving…" : "Save as done"}
+            {busy ? t("save.saving") : t("rides.saveDone")}
           </button>
           <button type="button" onClick={() => setEditing(false)} className={secondaryButton}>
-            Cancel
+            {t("rides.cancel")}
           </button>
         </div>
       </form>
@@ -131,13 +133,14 @@ function MarkRideBody({ rideSlug }: { rideSlug: string }) {
   }
 
   return (
-    <section aria-label="Your bucket list" className={`${card} flex flex-col gap-3`}>
+    <section aria-label={t("rides.yourList")} className={`${card} flex flex-col gap-3`}>
       {loading ? (
-        <p className={muted}>Loading your bucket list…</p>
+        <p className={muted}>{t("rides.loadingList")}</p>
       ) : mark?.status === "done" ? (
         <>
           <p className="font-bold">
-            <span aria-hidden>✓ </span>You rode this
+            <span aria-hidden>✓ </span>
+            {t("rides.rodeThis")}
             {mark.doneOn && <span className="tabular font-mono"> · {mark.doneOn}</span>}
           </p>
           {mark.note && <p className="text-sm">{mark.note}</p>}
@@ -151,7 +154,7 @@ function MarkRideBody({ rideSlug }: { rideSlug: string }) {
               }}
               className={secondaryButton}
             >
-              Edit
+              {t("rides.edit")}
             </button>
             <a
               href={`/og/done?ride=${rideSlug}${mark.doneOn ? `&on=${mark.doneOn}` : ""}`}
@@ -159,7 +162,7 @@ function MarkRideBody({ rideSlug }: { rideSlug: string }) {
               rel="noopener"
               className={secondaryButton}
             >
-              Share card
+              {t("rides.shareCard")}
             </a>
             <button
               type="button"
@@ -167,14 +170,14 @@ function MarkRideBody({ rideSlug }: { rideSlug: string }) {
               onClick={() => void run(() => remove(rideSlug))}
               className={secondaryButton}
             >
-              Remove from my list
+              {t("rides.removeFromList")}
             </button>
           </div>
         </>
       ) : (
         <>
           <p className="font-bold">
-            {mark?.status === "pending" ? "On your bucket list" : "A ride to remember?"}
+            {t(mark?.status === "pending" ? "rides.onList" : "rides.toRemember")}
           </p>
           <div className="flex flex-wrap gap-2">
             {mark?.status !== "pending" && (
@@ -184,7 +187,7 @@ function MarkRideBody({ rideSlug }: { rideSlug: string }) {
                 onClick={() => choose("pending")}
                 className={softButton}
               >
-                Want to ride
+                {t("rides.wantToRide")}
               </button>
             )}
             <button
@@ -193,7 +196,7 @@ function MarkRideBody({ rideSlug }: { rideSlug: string }) {
               onClick={() => choose("done")}
               className={primaryButton}
             >
-              I&apos;ve ridden it
+              {t("rides.ridden")}
             </button>
             {mark?.status === "pending" && (
               <button
@@ -202,7 +205,7 @@ function MarkRideBody({ rideSlug }: { rideSlug: string }) {
                 onClick={() => void run(() => remove(rideSlug))}
                 className={secondaryButton}
               >
-                Remove
+                {t("rides.remove")}
               </button>
             )}
           </div>
@@ -215,7 +218,7 @@ function MarkRideBody({ rideSlug }: { rideSlug: string }) {
       )}
       {me && (
         <Link href="/me" className={`${muted} text-xs underline`}>
-          Your rides
+          {t("rides.yourRides")}
         </Link>
       )}
     </section>

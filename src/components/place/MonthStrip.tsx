@@ -1,28 +1,25 @@
-import { formatMonthRanges, MONTH_SHORT } from "@/lib/months";
+import { translate, type Lang, type MessageKey } from "@/lib/i18n";
 import { avoidNow, monthRatings, type MonthRating, type PlaceGuide } from "@/lib/placeDetail";
 import { NotKnown } from "./NotKnown";
+import { monthLetter, monthLong, monthRanges, monthShort } from "./placeText";
 
 // A bar per month, tallest in the best months, so the good season reads at a glance
 // (docs/08-design.md). Colours differ in lightness too, not only in hue.
 const RATING_STYLE: Record<
   NonNullable<MonthRating>,
-  { label: string; bar: string; now: string }
+  { label: MessageKey; bar: string; now: MessageKey }
 > = {
-  best: { label: "Best", bar: "h-10 bg-brand", now: "Best time: now" },
-  ok: { label: "OK", bar: "h-7 bg-brand-soft dark:bg-teal-700", now: "OK now" },
-  avoid: { label: "Avoid", bar: "h-3 bg-ghat", now: "Better avoided now" },
+  best: { label: "pd.best", bar: "h-10 bg-brand", now: "pd.bestNow" },
+  ok: { label: "pd.ok", bar: "h-7 bg-brand-soft dark:bg-teal-700", now: "pd.okNow" },
+  avoid: { label: "pd.avoid", bar: "h-3 bg-ghat", now: "pd.avoidNow" },
 };
 const UNKNOWN_BAR = "h-2 bg-stone-200 dark:bg-stone-700";
 /** For estimated months: the same scale, said less firmly. */
-const ESTIMATED_NOW: Record<NonNullable<MonthRating>, string> = {
-  best: "Usually a good time now",
-  ok: "Usually OK now",
-  avoid: "Usually better avoided now",
+const ESTIMATED_NOW: Record<NonNullable<MonthRating>, MessageKey> = {
+  best: "pd.estBestNow",
+  ok: "pd.estOkNow",
+  avoid: "pd.estAvoidNow",
 };
-
-const MONTH_LONG = Array.from({ length: 12 }, (_, i) =>
-  new Date(2000, i, 1).toLocaleString("en-IN", { month: "long" }),
-);
 
 interface Props {
   guide: Pick<PlaceGuide, "bestMonths" | "okMonths" | "avoidMonths"> | null;
@@ -30,46 +27,49 @@ interface Props {
   month: number;
   /** The months are estimated (src/lib/guideDefaults.ts): softer words, lighter bars. */
   estimated?: boolean;
+  lang?: Lang;
 }
 
 const AVOID_REASON = {
-  monsoon: "Monsoon rain: slippery paths and rough roads.",
-  heat: "It is the hottest time of year here.",
+  monsoon: "pd.monsoon",
+  heat: "pd.heat",
 } as const;
 
 /**
  * A warning near the top of the place page in one of its avoid months (G9, A11), so a rider
  * planning for today sees it before the photos. Estimated months say so.
  */
-export function AvoidNowNotice({ guide, month, estimated = false }: Props) {
+export function AvoidNowNotice({ guide, month, estimated = false, lang = "en" }: Props) {
   const now = avoidNow(guide, month);
   if (!now) return null;
+  const t = (key: MessageKey, vars?: Record<string, string | number>) => translate(lang, key, vars);
   return (
     <div
       role="note"
       className="border-ghat/40 bg-ghat/10 text-ghat-dark flex flex-col gap-0.5 rounded-2xl border px-4 py-3 text-sm dark:border-orange-400/40 dark:bg-orange-950/40 dark:text-orange-200"
     >
       <p className="font-bold">
-        {estimated ? "Usually better avoided" : "Better avoided"} in {MONTH_LONG[month - 1]}
+        {t(estimated ? "pd.estAvoidIn" : "pd.avoidIn", { month: monthLong(lang, month) })}
       </p>
       <p>
-        {now.reason ? `${AVOID_REASON[now.reason]} ` : ""}
-        {now.nextGood ? `Good again from ${MONTH_LONG[now.nextGood - 1]}.` : ""}
-        {estimated ? " Estimated from places like it, not checked here." : ""}
+        {now.reason ? `${t(AVOID_REASON[now.reason])} ` : ""}
+        {now.nextGood ? t("pd.goodAgain", { month: monthLong(lang, now.nextGood) }) : ""}
+        {estimated ? ` ${t("pd.estimatedHere")}` : ""}
       </p>
     </div>
   );
 }
 
 /** Twelve bars, January to December, marked best / ok / avoid, with the ranges in words. */
-export function MonthStrip({ guide, month, estimated = false }: Props) {
+export function MonthStrip({ guide, month, estimated = false, lang = "en" }: Props) {
+  const t = (key: MessageKey, vars?: Record<string, string | number>) => translate(lang, key, vars);
   const ratings = monthRatings(guide);
-  if (ratings.every((r) => r === null)) return <NotKnown />;
+  if (ratings.every((r) => r === null)) return <NotKnown lang={lang} />;
 
   const summary = (["best", "ok", "avoid"] as const)
     .map((r) => {
       const months = ratings.flatMap((x, i) => (x === r ? [i + 1] : []));
-      return months.length > 0 ? `${RATING_STYLE[r].label} ${formatMonthRanges(months)}` : null;
+      return months.length > 0 ? `${t(RATING_STYLE[r].label)} ${monthRanges(lang, months)}` : null;
     })
     .filter(Boolean)
     .join(" · ");
@@ -85,20 +85,22 @@ export function MonthStrip({ guide, month, estimated = false }: Props) {
               : "text-brand-dark dark:text-teal-300"
           }`}
         >
-          {estimated ? ESTIMATED_NOW[nowRating] : RATING_STYLE[nowRating].now}, in{" "}
-          {MONTH_LONG[month - 1]}
+          {t("pd.nowIn", {
+            now: t(estimated ? ESTIMATED_NOW[nowRating] : RATING_STYLE[nowRating].now),
+            month: monthLong(lang, month),
+          })}
         </p>
       )}
       <ol
         className={`grid grid-cols-12 items-end gap-1 ${estimated ? "opacity-70" : ""}`}
-        aria-label={estimated ? "Months to visit, estimated" : "Months to visit"}
+        aria-label={t(estimated ? "pd.monthsLabelEst" : "pd.monthsLabel")}
       >
         {ratings.map((r, i) => {
-          const name = MONTH_SHORT[i]!;
-          const label = r ? RATING_STYLE[r].label : "Not known";
+          const name = monthShort(lang, i + 1);
+          const label = t(r ? RATING_STYLE[r].label : "pd.notKnownShort");
           const current = i + 1 === month;
           return (
-            <li key={name} title={`${name}: ${label}`} className="flex flex-col items-center gap-1">
+            <li key={i} title={`${name}: ${label}`} className="flex flex-col items-center gap-1">
               <span
                 aria-hidden
                 className={`animate-grow-up block w-full origin-bottom rounded-md ${
@@ -112,11 +114,11 @@ export function MonthStrip({ guide, month, estimated = false }: Props) {
                   current ? "font-semibold" : "text-stone-600 dark:text-stone-400"
                 }`}
               >
-                {name[0]}
+                {monthLetter(lang, i + 1)}
               </span>
               <span className="sr-only">
                 {name}: {label}
-                {current ? " (this month)" : ""}
+                {current ? ` ${t("pd.thisMonth")}` : ""}
               </span>
             </li>
           );

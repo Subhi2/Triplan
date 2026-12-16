@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revalidatePage } from "@/server/revalidate";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -123,8 +124,8 @@ export async function hidePhoto(form: FormData) {
   if (!parsed.success) return;
   if (await hideRidePhoto(parsed.data.slug, parsed.data.file)) {
     revalidatePath(`/rides/${parsed.data.slug}`);
-    revalidatePath("/rides");
-    revalidatePath("/bucket-list");
+    revalidatePage("/rides");
+    revalidatePage("/bucket-list");
   }
   redirect(`/admin?ride=${parsed.data.slug}#ride-photos`);
 }
