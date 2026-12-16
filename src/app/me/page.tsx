@@ -4,7 +4,7 @@ import { MePanel } from "@/components/community/MePanel";
 import { RiderProvider } from "@/components/community/RiderGate";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteNav } from "@/components/site/SiteNav";
-import { LangProvider } from "@/components/i18n/LangProvider";
+import { PageLang } from "@/server/PageLang";
 import { communityEnabled } from "@/lib/community/enabled";
 import { translate } from "@/lib/i18n";
 import { SITE_NAME } from "@/lib/site";
@@ -27,7 +27,7 @@ export default async function MePage({ searchParams }: Props) {
   const lang = await langFromCookie();
   return (
     // The whole page, so the top bar's Menu (a client component) is in the language too.
-    <LangProvider lang={lang}>
+    <PageLang lang={lang}>
       <main className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6">
         <SiteNav current="/me" lang={lang} />
         <h1 className="font-display text-3xl font-extrabold tracking-tight md:text-4xl">
@@ -38,6 +38,6 @@ export default async function MePage({ searchParams }: Props) {
         </RiderProvider>
         <SiteFooter lang={lang} />
       </main>
-    </LangProvider>
+    </PageLang>
   );
 }

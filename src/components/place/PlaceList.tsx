@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useRef } from "react";
+import { useT } from "@/components/i18n/LangProvider";
 import { useCrown } from "@/components/motion/useCrown";
 import type { ListTurn } from "@/lib/listTurn";
 import { isInSeason } from "@/lib/months";
@@ -24,6 +25,7 @@ interface Props {
 export function PlaceList(props: Props) {
   const { places, activeId, hoverId, onSelect, onHover, nights = [] } = props;
   const list = useRef<HTMLOListElement>(null);
+  const t = useT();
   // "In season" only tells something when some places are not: in November nearly all are.
   const month = new Date().getMonth() + 1;
   const markSeason = places.some((p) => !isInSeason(p.bestMonths, month));
@@ -39,7 +41,7 @@ export function PlaceList(props: Props) {
   }, [activeId]);
 
   return (
-    <ol ref={list} aria-label="Places along the route" className="flex flex-col">
+    <ol ref={list} aria-label={t("pd.alongLabel")} className="flex flex-col">
       {places.map((p, i) => {
         // The nights passed between the previous place and this one.
         const prevKm = i > 0 ? places[i - 1]!.kmFromStart : -Infinity;

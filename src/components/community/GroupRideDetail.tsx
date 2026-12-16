@@ -2,18 +2,13 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useT } from "@/components/i18n/LangProvider";
 import type { PowPayload } from "@/components/posts/postClient";
 import { ShareButtons } from "@/components/site/ShareButtons";
 import { AddToCalendar } from "@/components/ui/AddToCalendar";
-import {
-  canActOnRideMember,
-  canRide,
-  RIDE_ROLE_LABELS,
-  type RideSeat,
-} from "@/lib/community/roles";
+import { canActOnRideMember, canRide, type RideSeat } from "@/lib/community/roles";
 import {
   JOIN_NOTE_MAX,
-  RIDE_JOIN_LABELS,
   RIDE_JOIN_POLICIES,
   RIDE_SEATS_MAX,
   type RideMemberAction,
@@ -26,6 +21,7 @@ import { GroupRideCheck } from "./GroupRideCheck";
 import { RidePublicInfo } from "./RidePublicInfo";
 import { NicknamePrompt, useRider } from "./RiderGate";
 import { communityFetch, startProofOfWork } from "./riderSession";
+import { fillParts } from "@/components/i18n/fillParts";
 import {
   card,
   chip,
@@ -41,24 +37,6 @@ import {
   secondaryButton,
   softButton,
 } from "./ui";
-
-const ACTION_LABELS: Record<RideMemberAction, string> = {
-  approve: "Let in",
-  waitlist: "Waitlist",
-  decline: "Decline",
-  remove: "Remove",
-  make_cohost: "Make co-host",
-  make_rider: "Make rider",
-};
-
-const STATUS_LABELS: Record<RideMemberRow["status"], string> = {
-  pending: "Asking",
-  approved: "In",
-  waitlist: "Waitlist",
-  declined: "Declined",
-  left: "Left",
-  removed: "Removed",
-};
 
 /** The buttons a host or co-host gets on one rider or request. */
 function riderActions(me: RideSeat | null, m: RideMemberRow, self: boolean): RideMemberAction[] {
@@ -88,6 +66,7 @@ function RiderList({
   onAct: (m: RideMemberRow, a: RideMemberAction) => void;
   ride: GroupRidePublic;
 }) {
+  const t = useT();
   if (rows.length === 0) return null;
   return (
     <section aria-label={title} className="flex flex-col gap-2">
@@ -108,14 +87,14 @@ function RiderList({
                 <span className="font-bold">{m.nickname}</span>
                 {m.role !== "rider" && (
                   <span className="text-brand-dark text-xs font-bold uppercase dark:text-teal-300">
-                    {RIDE_ROLE_LABELS[m.role]}
+                    {t(`grp.role.${m.role}`)}
                   </span>
                 )}
-                {m.pillion && <span className={`text-xs ${muted}`}>+ pillion</span>}
+                {m.pillion && <span className={`text-xs ${muted}`}>{t("grp.pillion")}</span>}
                 {m.status !== "approved" && (
-                  <span className={`text-xs ${muted}`}>{STATUS_LABELS[m.status]}</span>
+                  <span className={`text-xs ${muted}`}>{t(`grp.status.${m.status}`)}</span>
                 )}
-                {m.riderId === myId && <span className={`text-xs ${muted}`}>(you)</span>}
+                {m.riderId === myId && <span className={`text-xs ${muted}`}>{t("club.you")}</span>}
               </div>
               {m.note && <p className={`text-sm ${muted}`}>“{m.note}”</p>}
               {actions.length > 0 && (
@@ -134,7 +113,7 @@ function RiderList({
                             : secondaryButton
                       }
                     >
-                      {ACTION_LABELS[a]}
+                      {t(`grp.act.${a}`)}
                     </button>
                   ))}
                   {m.status === "approved" && m.role === "rider" && (
@@ -144,7 +123,7 @@ function RiderList({
                       rel="noopener noreferrer"
                       className={linkButton}
                     >
-                      Tell them on WhatsApp
+                      {t("grp.tellThem")}
                     </a>
                   )}
                 </div>
@@ -169,14 +148,15 @@ function HostSettings({
   busy: boolean;
   onSave: (update: Record<string, unknown>) => void;
 }) {
+  const t = useT();
   const [seats, setSeats] = useState(ride.seats);
   const [joinPolicy, setJoinPolicy] = useState(ride.joinPolicy);
   return (
     <div className="flex flex-col gap-3">
-      <h3 className="font-bold">Seats and joining</h3>
+      <h3 className="font-bold">{t("grp.seatsJoining")}</h3>
       <div className="flex flex-wrap items-end gap-3">
         <label className={label}>
-          Seats
+          {t("grp.seats")}
           <input
             type="number"
             inputMode="numeric"
@@ -189,7 +169,7 @@ function HostSettings({
             className={`${field} tabular w-28 font-mono`}
           />
         </label>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Joining">
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t("club.joining")}>
           {RIDE_JOIN_POLICIES.map((p) => (
             <button
               key={p}
@@ -198,7 +178,7 @@ function HostSettings({
               onClick={() => setJoinPolicy(p)}
               className={`${chip} ${joinPolicy === p ? chipOn : chipOff}`}
             >
-              {RIDE_JOIN_LABELS[p]}
+              {t(`grp.join.${p}`)}
             </button>
           ))}
         </div>
@@ -208,7 +188,7 @@ function HostSettings({
           onClick={() => onSave({ seats, joinPolicy })}
           className={secondaryButton}
         >
-          Save
+          {t("grp.save")}
         </button>
       </div>
       {canCancel && ride.state !== "past" && (
@@ -217,12 +197,11 @@ function HostSettings({
           disabled={busy}
           onClick={() => {
             const off = ride.state !== "cancelled";
-            if (!off || window.confirm("Call the ride off? Riders see it on the page."))
-              onSave({ cancelled: off });
+            if (!off || window.confirm(t("grp.callOffConfirm"))) onSave({ cancelled: off });
           }}
           className={`${ride.state === "cancelled" ? secondaryButton : dangerButton} self-start`}
         >
-          {ride.state === "cancelled" ? "Put the ride back on" : "Call the ride off"}
+          {ride.state === "cancelled" ? t("grp.putBack") : t("grp.callOff")}
         </button>
       )}
     </div>
@@ -235,6 +214,7 @@ function HostSettings({
  * riders. `initial` is the public part the server rendered (null for a members-only ride).
  */
 export function GroupRideDetail({ id, initial }: { id: string; initial: GroupRidePublic | null }) {
+  const t = useT();
   const { me, loading } = useRider();
   const [view, setView] = useState<GroupRideView | null>(null);
   const [asking, setAsking] = useState(false);
@@ -249,9 +229,9 @@ export function GroupRideDetail({ id, initial }: { id: string; initial: GroupRid
     try {
       setView(await communityFetch<GroupRideView>(`/api/group-rides/${id}`));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load the ride");
+      setError(err instanceof Error ? err.message : t("grp.loadOneFailed"));
     }
-  }, [id]);
+  }, [id, t]);
 
   useEffect(() => {
     if (!loading) void reload();
@@ -265,7 +245,7 @@ export function GroupRideDetail({ id, initial }: { id: string; initial: GroupRid
       await reload();
     } catch (err) {
       pow.current = null;
-      setError(err instanceof Error ? err.message : "That did not work");
+      setError(err instanceof Error ? err.message : t("club.failed"));
     } finally {
       setBusy(false);
     }
@@ -280,20 +260,20 @@ export function GroupRideDetail({ id, initial }: { id: string; initial: GroupRid
     // A members-only ride, before or without membership.
     return (
       <section className={`${card} flex flex-col gap-2`}>
-        <h1 className="font-display text-2xl font-bold">A members-only ride</h1>
+        <h1 className="font-display text-2xl font-bold">{t("grp.membersOnly")}</h1>
         {loading || !view ? (
-          <p className={muted}>Loading…</p>
+          <p className={muted}>{t("club.loading")}</p>
         ) : (
           <p className={muted}>
-            This ride is for the members of{" "}
-            {view.club ? (
-              <Link href={`/clubs/${view.club.slug}`} className="font-bold underline">
-                {view.club.name}
-              </Link>
-            ) : (
-              "its club"
-            )}
-            . Join the club to see it.
+            {fillParts(t("grp.membersOnlyText"), {
+              club: view.club ? (
+                <Link href={`/clubs/${view.club.slug}`} className="font-bold underline">
+                  {view.club.name}
+                </Link>
+              ) : (
+                t("grp.itsClub")
+              ),
+            })}
           </p>
         )}
       </section>
@@ -316,15 +296,16 @@ export function GroupRideDetail({ id, initial }: { id: string; initial: GroupRid
       setAsking(false);
       setNotice(
         status === "approved"
-          ? "You're in. The meeting point is below."
+          ? t("grp.inNotice")
           : status === "waitlist"
-            ? "The ride is full: you're on the waitlist."
-            : "Request sent. The host will decide.",
+            ? t("grp.waitlistNotice")
+            : t("grp.sentNotice"),
       );
     });
 
   const act = (m: RideMemberRow, action: RideMemberAction) => {
-    if (action === "remove" && !window.confirm(`Remove ${m.nickname} from the ride?`)) return;
+    if (action === "remove" && !window.confirm(t("grp.removeConfirm", { name: m.nickname })))
+      return;
     void run(() =>
       communityFetch(`/api/group-rides/${id}/requests/${m.riderId}`, {
         method: "POST",
@@ -340,23 +321,23 @@ export function GroupRideDetail({ id, initial }: { id: string; initial: GroupRid
     <div className="flex flex-col gap-6">
       <RidePublicInfo ride={ride} />
 
-      <section aria-label="Your place on the ride" className={`${card} flex flex-col gap-3`}>
+      <section aria-label={t("grp.yourPlace")} className={`${card} flex flex-col gap-3`}>
         {loading || !view ? (
-          <p className={muted}>Loading…</p>
+          <p className={muted}>{t("club.loading")}</p>
         ) : seat?.role === "host" ? (
-          <p className="font-bold">You&apos;re hosting this ride.</p>
+          <p className="font-bold">{t("grp.hosting")}</p>
         ) : seat?.status === "removed" ? (
-          <p className={muted}>The host took you off this ride.</p>
+          <p className={muted}>{t("grp.removed")}</p>
         ) : live ? (
           <>
             <p className="font-bold">
               {live.status === "approved"
                 ? live.role === "cohost"
-                  ? "You're in, as a co-host."
-                  : "You're in."
+                  ? t("grp.inCohost")
+                  : t("grp.youreIn")
                 : live.status === "waitlist"
-                  ? "You're on the waitlist. You get in if a seat frees up."
-                  : "You asked to join. The host will decide."}
+                  ? t("grp.onWaitlist")
+                  : t("grp.asked")}
             </p>
             {open && (
               <button
@@ -365,7 +346,7 @@ export function GroupRideDetail({ id, initial }: { id: string; initial: GroupRid
                 onClick={() => {
                   if (
                     window.confirm(
-                      live.status === "approved" ? "Leave the ride?" : "Take back your request?",
+                      live.status === "approved" ? t("grp.leaveConfirm") : t("grp.takeBackConfirm"),
                     )
                   ) {
                     void run(() =>
@@ -375,21 +356,17 @@ export function GroupRideDetail({ id, initial }: { id: string; initial: GroupRid
                 }}
                 className={`${secondaryButton} self-start`}
               >
-                {live.status === "approved" ? "Leave the ride" : "Take back my request"}
+                {live.status === "approved" ? t("grp.leave") : t("club.takeBack")}
               </button>
             )}
           </>
         ) : !open ? (
           <p className={muted}>
-            {ride.state === "cancelled"
-              ? "The host called this ride off."
-              : "This ride has started."}
+            {ride.state === "cancelled" ? t("grp.calledOff") : t("grp.started")}
           </p>
         ) : !asking ? (
           <>
-            {seat?.status === "declined" && (
-              <p className={muted}>The host said no last time. You can ask again.</p>
-            )}
+            {seat?.status === "declined" && <p className={muted}>{t("grp.saidNo")}</p>}
             <button
               type="button"
               onClick={() => {
@@ -399,15 +376,15 @@ export function GroupRideDetail({ id, initial }: { id: string; initial: GroupRid
               className={`${primaryButton} self-start`}
             >
               {ride.joinPolicy === "open" && ride.state === "open"
-                ? "Join the ride"
+                ? t("grp.joinRide")
                 : ride.state === "full"
-                  ? "Join the waitlist"
-                  : "Ask to join"}
+                  ? t("grp.joinWaitlist")
+                  : t("club.ask")}
             </button>
           </>
         ) : !me ? (
           <NicknamePrompt
-            why="for the ride"
+            why={t("grp.whyRide")}
             onReady={() => (pow.current ??= startProofOfWork())}
             onCancel={() => setAsking(false)}
           />
@@ -420,14 +397,14 @@ export function GroupRideDetail({ id, initial }: { id: string; initial: GroupRid
             className="flex flex-col gap-3"
           >
             <label className={label}>
-              A note for the host (optional)
+              {t("grp.noteLabel")}
               <textarea
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 maxLength={JOIN_NOTE_MAX}
                 rows={2}
                 className={`${field} py-2`}
-                placeholder="Your bike and riding experience"
+                placeholder={t("grp.notePlaceholder")}
               />
             </label>
             {ride.needs.includes("pillion_ok") && (
@@ -438,15 +415,15 @@ export function GroupRideDetail({ id, initial }: { id: string; initial: GroupRid
                   onChange={(e) => setPillion(e.target.checked)}
                   className="h-5 w-5"
                 />
-                I&apos;m bringing a pillion (takes two seats)
+                {t("grp.pillionCheck")}
               </label>
             )}
             <div className="flex flex-wrap gap-2">
               <button type="submit" disabled={busy} className={primaryButton}>
-                {busy ? "Sending…" : "Send"}
+                {busy ? t("club.sending") : t("grp.send")}
               </button>
               <button type="button" onClick={() => setAsking(false)} className={secondaryButton}>
-                Cancel
+                {t("club.cancel")}
               </button>
             </div>
           </form>
@@ -484,7 +461,7 @@ export function GroupRideDetail({ id, initial }: { id: string; initial: GroupRid
                     : ""
                 }`
               : ride.meetLabel,
-            description: `${ride.from} → ${ride.to}, hosted by ${ride.host}.`,
+            description: t("grp.calDesc", { from: ride.from, to: ride.to, host: ride.host }),
             url: `${siteUrl()}/group-rides/${id}`,
           }}
         />
@@ -493,15 +470,16 @@ export function GroupRideDetail({ id, initial }: { id: string; initial: GroupRid
       {/* After the ride (G11): its trip asks for reviews of the stops. */}
       {priv && ride.state === "past" && (
         <Link href={`/trips/${ride.tripId}`} className={`${secondaryButton} self-start`}>
-          Review the stops of this ride
+          {t("grp.review")}
         </Link>
       )}
 
       {priv && (
-        <section aria-label="For riders on this ride" className={`${card} flex flex-col gap-3`}>
-          <h2 className="font-display text-xl font-bold">For riders on this ride</h2>
+        <section aria-label={t("grp.forRiders")} className={`${card} flex flex-col gap-3`}>
+          <h2 className="font-display text-xl font-bold">{t("grp.forRiders")}</h2>
           <p>
-            <span className="font-bold">Meeting point:</span> {priv.meetNote || ride.meetLabel}
+            <span className="font-bold">{t("grp.meetingPoint")}</span>{" "}
+            {priv.meetNote || ride.meetLabel}
             {priv.meetPoint && (
               <>
                 {" · "}
@@ -511,7 +489,7 @@ export function GroupRideDetail({ id, initial }: { id: string; initial: GroupRid
                   rel="noopener noreferrer"
                   className={linkButton}
                 >
-                  Open the pin in Google Maps
+                  {t("grp.openPin")}
                 </a>
               </>
             )}
@@ -524,11 +502,11 @@ export function GroupRideDetail({ id, initial }: { id: string; initial: GroupRid
                 rel="noopener noreferrer"
                 className={softButton}
               >
-                Open the ride&apos;s WhatsApp group
+                {t("grp.openWhatsApp")}
               </a>
             )}
             <a href={priv.roomPath} target="_blank" rel="noopener" className={secondaryButton}>
-              Ride together on the day
+              {t("grp.rideTogether")}
             </a>
             {seat?.role !== "host" && (
               <a
@@ -537,16 +515,13 @@ export function GroupRideDetail({ id, initial }: { id: string; initial: GroupRid
                 rel="noopener noreferrer"
                 className={linkButton}
               >
-                Tell family on WhatsApp
+                {t("grp.tellFamily")}
               </a>
             )}
           </div>
-          <p className={`text-xs ${muted}`}>
-            Ride together shows the group on the map while riding. Positions are shared only after a
-            tap and never stored.
-          </p>
+          <p className={`text-xs ${muted}`}>{t("grp.togetherNote")}</p>
           <RiderList
-            title="Riding"
+            title={t("grp.ridingTitle")}
             rows={priv.riders}
             seat={seat}
             myId={me?.id ?? null}
@@ -558,10 +533,10 @@ export function GroupRideDetail({ id, initial }: { id: string; initial: GroupRid
       )}
 
       {isHost && view && (
-        <section aria-label="Run the ride" className={`${card} flex flex-col gap-4`}>
-          <h2 className="font-display text-xl font-bold">Run the ride</h2>
+        <section aria-label={t("grp.run")} className={`${card} flex flex-col gap-4`}>
+          <h2 className="font-display text-xl font-bold">{t("grp.run")}</h2>
           <div className="flex flex-col gap-1">
-            <p className="text-sm">Invite riders: anyone with the link can ask to join.</p>
+            <p className="text-sm">{t("grp.invite")}</p>
             <ShareButtons
               title={ride.title}
               text={rideInviteText(ride)}
@@ -571,7 +546,7 @@ export function GroupRideDetail({ id, initial }: { id: string; initial: GroupRid
             />
           </div>
           <RiderList
-            title="Asking to join"
+            title={t("club.askingTitle")}
             rows={(view.requests ?? []).filter((r) => r.status === "pending")}
             seat={seat}
             myId={me?.id ?? null}
@@ -580,7 +555,7 @@ export function GroupRideDetail({ id, initial }: { id: string; initial: GroupRid
             ride={ride}
           />
           <RiderList
-            title="Waitlist"
+            title={t("grp.waitlistTitle")}
             rows={(view.requests ?? []).filter((r) => r.status === "waitlist")}
             seat={seat}
             myId={me?.id ?? null}
@@ -589,7 +564,7 @@ export function GroupRideDetail({ id, initial }: { id: string; initial: GroupRid
             ride={ride}
           />
           {(view.requests ?? []).length === 0 && (
-            <p className={`text-sm ${muted}`}>No requests waiting.</p>
+            <p className={`text-sm ${muted}`}>{t("club.noRequests")}</p>
           )}
           <HostSettings
             key={`${ride.seats}-${ride.joinPolicy}`}

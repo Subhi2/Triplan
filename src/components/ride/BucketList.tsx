@@ -8,10 +8,14 @@ import { DynamicMapLibreView } from "@/components/map/DynamicMapView";
 import { INDIA_BOUNDS, type MapFrame, type MapRidePreview } from "@/components/map/types";
 import { useRideMarks } from "@/components/community/useRideMarks";
 import { card, chip, chipOff, chipOn, muted, secondaryButton } from "@/components/community/ui";
+import { useT } from "@/components/i18n/LangProvider";
 import { badgesFor } from "@/lib/badges";
+import type { MessageKey } from "@/lib/i18n";
 import { rideArea, RIDE_AREAS, type RideArea, type RidePhoto, type RideSummary } from "@/lib/rides";
 import { CountUp } from "@/components/motion/CountUp";
 import { rideInList, type RideListKey } from "@/lib/rideLists";
+import { badgeWords, rideAreaWords } from "@/lib/rideWords";
+import { fillParts } from "@/components/i18n/fillParts";
 import { RideListChips } from "./RideListChips";
 import { RideCarousel } from "./RideCarousel";
 
@@ -19,11 +23,11 @@ import { RideCarousel } from "./RideCarousel";
 const INDIA_FRAME: MapFrame = { key: "india", points: [...INDIA_BOUNDS] };
 
 type Show = "all" | "pending" | "done" | "legend";
-const SHOWS: { key: Show; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "pending", label: "Want to ride" },
-  { key: "done", label: "Done" },
-  { key: "legend", label: "Legends" },
+const SHOWS: { key: Show; label: MessageKey }[] = [
+  { key: "all", label: "rides.showEvery" },
+  { key: "pending", label: "rides.wantToRide" },
+  { key: "done", label: "rides.done" },
+  { key: "legend", label: "rides.legends" },
 ];
 
 /** Every famous ride with the rider's own Done / Want-to-ride marks and how far they have got. */
@@ -49,6 +53,7 @@ function BucketListBody({
   rides: RideSummary[];
   photos: Record<string, RidePhoto[]>;
 }) {
+  const t = useT();
   const { me, marks, loading, save, remove } = useRideMarks();
   const router = useRouter();
   const [show, setShow] = useState<Show>("all");
@@ -102,20 +107,22 @@ function BucketListBody({
       if (marks[slug]?.status === status) await remove(slug);
       else await save({ rideSlug: slug, status, doneOn: null, note: "" });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save. Try again.");
+      setError(err instanceof Error ? err.message : t("rides.saveFailed"));
     }
   }
 
   return (
     <div className="flex flex-col gap-4">
-      <section aria-label="Your progress" className={`${card} flex flex-col gap-2`}>
+      <section aria-label={t("rides.progress")} className={`${card} flex flex-col gap-2`}>
         <p className="font-display text-xl font-bold">
-          <span className="tabular font-mono">{done}</span> of{" "}
-          <span className="tabular font-mono">{rides.length}</span> rides done
+          {fillParts(t("rides.doneOf"), {
+            done: <span className="tabular font-mono">{done}</span>,
+            total: <span className="tabular font-mono">{rides.length}</span>,
+          })}
         </p>
         <div
           role="progressbar"
-          aria-label="Rides done"
+          aria-label={t("rides.ridesDone")}
           aria-valuemin={0}
           aria-valuemax={rides.length}
           aria-valuenow={done}
@@ -124,11 +131,11 @@ function BucketListBody({
           <div className="bg-brand h-full rounded-full" style={{ width: `${pct}%` }} />
         </div>
         {me && (
-          <ul aria-label="Badges" className="flex flex-wrap gap-2 pt-1">
+          <ul aria-label={t("rides.badges")} className="flex flex-wrap gap-2 pt-1">
             {badges.map((b) => (
               <li
                 key={b.id}
-                title={b.description}
+                title={badgeWords(t, b).description}
                 className={`rounded-full px-3 py-1 text-sm ${
                   b.earned
                     ? "bg-marigold-tint font-bold text-stone-900 dark:bg-amber-950 dark:text-amber-100"
@@ -136,39 +143,37 @@ function BucketListBody({
                 }`}
               >
                 {b.earned && <span aria-hidden>★ </span>}
-                {b.title}
+                {badgeWords(t, b).title}
                 {!b.earned && (
                   <span className="tabular font-mono">
                     {" "}
                     {b.have}/{b.need}
                   </span>
                 )}
-                <span className="sr-only">{b.earned ? ", earned" : ", not yet"}</span>
+                <span className="sr-only">{t(b.earned ? "rides.earned" : "rides.notYet")}</span>
               </li>
             ))}
           </ul>
         )}
         {!me && !loading && (
           <div className="flex flex-col gap-2">
-            <p className={muted}>
-              Make a nickname on this device to mark rides as done or as ones you want to ride.
-            </p>
+            <p className={muted}>{t("rides.needNickname")}</p>
             {asking ? (
               <NicknamePrompt
-                why="to keep your bucket list"
+                why={t("rides.why")}
                 onCancel={() => setAsking(false)}
                 onReady={() => setAsking(false)}
               />
             ) : (
               <button type="button" onClick={() => setAsking(true)} className={secondaryButton}>
-                Start my bucket list
+                {t("rides.startList")}
               </button>
             )}
           </div>
         )}
       </section>
 
-      <section aria-label="Map of India with your rides" className="flex flex-col gap-2">
+      <section aria-label={t("rides.mapLabel")} className="flex flex-col gap-2">
         <div className="h-72 w-full overflow-hidden rounded-2xl border border-stone-200 md:h-[26rem] dark:border-stone-700">
           <DynamicMapLibreView
             routes={[]}
@@ -186,15 +191,26 @@ function BucketListBody({
           />
         </div>
         <p className="text-sm text-stone-600 dark:text-stone-400">
-          <span className="font-bold text-teal-700 dark:text-teal-300">Teal</span> done (
-          <span className="tabular font-mono">{done}</span>),{" "}
-          <span className="font-bold text-amber-800 dark:text-amber-400">amber</span> want to ride (
-          <span className="tabular font-mono">{wanted}</span>), grey not yet. Tap a road to open the
-          ride.
+          {fillParts(t("rides.mapKey"), {
+            teal: (
+              <span className="font-bold text-teal-700 dark:text-teal-300">{t("rides.teal")}</span>
+            ),
+            done: <span className="tabular font-mono">{done}</span>,
+            amber: (
+              <span className="font-bold text-amber-800 dark:text-amber-400">
+                {t("rides.amber")}
+              </span>
+            ),
+            wanted: <span className="tabular font-mono">{wanted}</span>,
+          })}
         </p>
       </section>
 
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter rides">
+      <div
+        className="flex flex-wrap items-center gap-2"
+        role="group"
+        aria-label={t("rides.filter")}
+      >
         {SHOWS.map((s) => (
           <button
             key={s.key}
@@ -203,7 +219,7 @@ function BucketListBody({
             onClick={() => setShow(s.key)}
             className={`${chip} ${show === s.key ? chipOn : chipOff}`}
           >
-            {s.label}
+            {t(s.label)}
           </button>
         ))}
         {[null, ...areas].map((a) => (
@@ -214,7 +230,7 @@ function BucketListBody({
             onClick={() => setArea(a)}
             className={`${chip} ${area === a ? chipOn : chipOff}`}
           >
-            {a ?? "All of India"}
+            {a ? rideAreaWords(t, a) : t("rides.allIndia")}
           </button>
         ))}
       </div>
@@ -229,11 +245,13 @@ function BucketListBody({
 
       {shown.length === 0 ? (
         <p className={muted}>
-          {show === "done"
-            ? "No ride marked done yet. Pick one and go."
-            : show === "pending"
-              ? "Nothing on your want-to-ride list yet."
-              : "No ride here."}
+          {t(
+            show === "done"
+              ? "rides.noneDone"
+              : show === "pending"
+                ? "rides.noneWanted"
+                : "rides.noneHere",
+          )}
         </p>
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -250,7 +268,7 @@ function BucketListBody({
                 </Link>
                 {r.tier === "legend" && (
                   <span className="text-ghat-dark self-start text-xs font-bold tracking-wide uppercase dark:text-orange-300">
-                    Legend · once in a lifetime
+                    {t("rides.legendTag")}
                   </span>
                 )}
                 <span className={`${muted} text-sm`}>{r.region}</span>
@@ -259,7 +277,7 @@ function BucketListBody({
                   <CountUp value={r.durationMin} unit="duration" fromServer />
                   {r.hairpins > 0 && (
                     <span className="text-ghat-dark font-semibold dark:text-orange-300">
-                      <CountUp value={r.hairpins} fromServer /> hairpins
+                      <CountUp value={r.hairpins} fromServer /> {t("card.hairpins")}
                     </span>
                   )}
                 </span>
@@ -271,7 +289,7 @@ function BucketListBody({
                       onClick={() => void toggle(r.slug, "pending")}
                       className={`${chip} ${status === "pending" ? chipOn : chipOff}`}
                     >
-                      Want to ride
+                      {t("rides.wantToRide")}
                     </button>
                     <button
                       type="button"
@@ -279,7 +297,7 @@ function BucketListBody({
                       onClick={() => void toggle(r.slug, "done")}
                       className={`${chip} ${status === "done" ? chipOn : chipOff}`}
                     >
-                      Done
+                      {t("rides.done")}
                     </button>
                   </div>
                 )}

@@ -2,6 +2,7 @@
 
 import type { LineString } from "geojson";
 import { useCallback, useState } from "react";
+import { useT } from "@/components/i18n/LangProvider";
 import { RouteProfile } from "@/components/route/RouteProfile";
 import { PHONE_PRIMARY, PhoneActionBar } from "@/components/site/PhoneActionBar";
 import type { ElevationProfile } from "@/lib/elevation";
@@ -23,6 +24,7 @@ interface Props {
 
 /** A ride page's actions (planner, 3D preview, story) and its elevation profile. */
 export function RideActions(props: Props) {
+  const t = useT();
   const [previewOpen, setPreviewOpen] = useState(false);
   const [cursorKm, setCursorKm] = useState<number | null>(null);
   const closePreview = useCallback(() => setPreviewOpen(false), []);
@@ -35,7 +37,7 @@ export function RideActions(props: Props) {
           href={props.plannerUrl}
           className="lift bg-brand hover:bg-brand-dark hidden min-h-11 items-center rounded-xl px-5 font-bold text-white md:inline-flex"
         >
-          Plan this ride
+          {t("rides.plan")}
         </a>
         <PreviewButton onClick={() => setPreviewOpen(true)} />
         <StoryShare
@@ -55,7 +57,7 @@ export function RideActions(props: Props) {
       )}
       <PhoneActionBar>
         <a href={props.plannerUrl} className={PHONE_PRIMARY}>
-          Plan this ride
+          {t("rides.plan")}
         </a>
       </PhoneActionBar>
       {previewOpen && (

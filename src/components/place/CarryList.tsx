@@ -1,21 +1,23 @@
-import { formatMonthRanges } from "@/lib/months";
+import { translate, type Lang } from "@/lib/i18n";
 import { carryBySeason, type CarryEntry } from "@/lib/placeDetail";
 import { NotKnown } from "./NotKnown";
+import { monthRanges } from "./placeText";
 
 interface Props {
   carry: CarryEntry[];
   /** The current month (1–12): items needed now are listed first. */
   month: number;
+  lang?: Lang;
 }
 
 /**
  * Items to carry as chips, the ones needed this month first and highlighted; seasonal items say
  * when they are needed.
  */
-export function CarryList({ carry, month }: Props) {
-  if (carry.length === 0) return <NotKnown />;
+export function CarryList({ carry, month, lang = "en" }: Props) {
+  if (carry.length === 0) return <NotKnown lang={lang} />;
   return (
-    <ul className="flex flex-wrap gap-2 text-sm" aria-label="Items to carry">
+    <ul className="flex flex-wrap gap-2 text-sm" aria-label={translate(lang, "pd.carryLabel")}>
       {carryBySeason(carry, month).map((c) => {
         const seasonal = c.months.length > 0;
         return (
@@ -34,7 +36,10 @@ export function CarryList({ carry, month }: Props) {
             {seasonal && (
               <span className={c.inSeason ? "font-normal" : undefined}>
                 {" "}
-                · {c.inSeason ? "needed now" : `${formatMonthRanges(c.months)} only`}
+                ·{" "}
+                {c.inSeason
+                  ? translate(lang, "pd.neededNow")
+                  : translate(lang, "pd.monthsOnly", { months: monthRanges(lang, c.months) })}
               </span>
             )}
             {c.reason && <span className="sr-only">. {c.reason}</span>}

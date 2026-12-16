@@ -4,9 +4,11 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { CountUp } from "@/components/motion/CountUp";
 import { CrownList } from "@/components/motion/CrownList";
+import { useLang, useT } from "@/components/i18n/LangProvider";
 import { MONTH_SHORT } from "@/lib/months";
 import { RIDE_AREAS, rideArea, type RideArea, type RidePhoto, type RideSummary } from "@/lib/rides";
 import { rideInList, type RideListKey } from "@/lib/rideLists";
+import { monthShortWords, rideAreaWords } from "@/lib/rideWords";
 import { RideListChips } from "./RideListChips";
 import { RideCarousel } from "./RideCarousel";
 import { chipOff, chipOn } from "@/components/ui/chips";
@@ -24,6 +26,8 @@ export function RideBrowser({
   /** A photo per ride slug, where one of our own exists near its road. */
   photos?: Record<string, RidePhoto[]>;
 }) {
+  const t = useT();
+  const lang = useLang();
   const [area, setArea] = useState<RideArea | null>(null);
   const [month, setMonth] = useState<number | null>(null);
   const [list, setList] = useState<RideListKey | null>(null);
@@ -41,7 +45,11 @@ export function RideBrowser({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter rides">
+      <div
+        className="flex flex-wrap items-center gap-2"
+        role="group"
+        aria-label={t("rides.filter")}
+      >
         {[null, ...areas].map((a) => (
           <button
             key={a ?? "all"}
@@ -50,20 +58,20 @@ export function RideBrowser({
             onClick={() => setArea(a)}
             className={`${chip} ${area === a ? chipOn : chipOff}`}
           >
-            {a ?? "All of India"}
+            {a ? rideAreaWords(t, a) : t("rides.allIndia")}
           </button>
         ))}
         <label className="inline-flex items-center gap-2 text-sm">
-          <span className="text-stone-600 dark:text-stone-400">Good in</span>
+          <span className="text-stone-600 dark:text-stone-400">{t("rides.goodIn")}</span>
           <select
             value={month ?? ""}
             onChange={(e) => setMonth(e.target.value ? Number(e.target.value) : null)}
             className="min-h-11 rounded-lg border border-stone-300 bg-(--surface) px-2 text-base md:min-h-9 md:text-sm dark:border-stone-700"
           >
-            <option value="">any month</option>
+            <option value="">{t("rides.anyMonth")}</option>
             {MONTH_SHORT.map((name, i) => (
               <option key={name} value={i + 1}>
-                {name}
+                {monthShortWords(lang, i + 1)}
               </option>
             ))}
           </select>
@@ -72,7 +80,7 @@ export function RideBrowser({
       <RideListChips rides={rides} value={list} onChange={setList} />
       {shown.length === 0 ? (
         <p className="text-stone-600 dark:text-stone-400">
-          No famous ride fits that yet.{" "}
+          {t("rides.noFit")}{" "}
           <button
             type="button"
             onClick={() => {
@@ -82,13 +90,13 @@ export function RideBrowser({
             }}
             className="text-brand-dark inline-flex min-h-11 items-center font-bold hover:underline md:min-h-0 dark:text-teal-300"
           >
-            Show all rides
+            {t("rides.showAll")}
           </button>
         </p>
       ) : (
         <CrownList
           className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-          aria-label="Famous rides"
+          aria-label={t("rides.title")}
           selector="[data-ride-card]"
           config={{
             axis: "xy",
@@ -123,7 +131,7 @@ export function RideBrowser({
                   <CountUp value={r.durationMin} unit="duration" fromServer />
                   {r.hairpins > 0 && (
                     <span className="text-ghat-dark font-semibold dark:text-orange-300">
-                      <CountUp value={r.hairpins} fromServer /> hairpins
+                      <CountUp value={r.hairpins} fromServer /> {t("card.hairpins")}
                     </span>
                   )}
                   {r.ascentM !== null && (

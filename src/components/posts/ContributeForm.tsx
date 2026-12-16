@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useLocate } from "@/components/geo/useLocate";
+import { useLang, useT } from "@/components/i18n/LangProvider";
 import { DynamicMapLibreView } from "@/components/map/DynamicMapView";
 import { INDIA_BOUNDS } from "@/components/map/types";
-import { CATEGORIES, PLACE_LIST_CATEGORIES, type CategorySlug } from "@/lib/categories";
+import { isCategorySlug, PLACE_LIST_CATEGORIES, type CategorySlug } from "@/lib/categories";
 import { NEW_PLACE_NOTE_MAX, newPlaceSchema, type SimilarPlace } from "@/lib/contribute";
 import type { LngLat } from "@/lib/geo";
+import { localeOf } from "@/lib/i18n";
 import { MONTH_SHORT } from "@/lib/months";
 import { deviceKey, postError, PostsClosed, solveProofOfWork, type PowPayload } from "./postClient";
 import { button, field } from "./ReviewForm";
@@ -25,6 +27,15 @@ const noop = () => {};
  * places we may have already are shown first.
  */
 export function ContributeForm({ open }: { open: boolean }) {
+  const t = useT();
+  const lang = useLang();
+  // Month names in the reader's language; English keeps our own short forms ("Sep", not "Sept").
+  const monthNames =
+    lang === "en"
+      ? MONTH_SHORT
+      : MONTH_SHORT.map((_, i) =>
+          new Intl.DateTimeFormat(localeOf(lang), { month: "short" }).format(new Date(2000, i, 1)),
+        );
   const [pin, setPin] = useState<LngLat | null>(null);
   const [name, setName] = useState("");
   const [category, setCategory] = useState<CategorySlug>("viewpoint");
@@ -69,7 +80,7 @@ export function ContributeForm({ open }: { open: boolean }) {
     e.preventDefault();
     setStatus({ kind: "sending" });
     try {
-      if (!pin) throw new FormProblem("Tap the map where the place is.");
+      if (!pin) throw new FormProblem(t("contrib.tapMap"));
       const parsed = newPlaceSchema.safeParse({
         name,
         category,
@@ -79,7 +90,7 @@ export function ContributeForm({ open }: { open: boolean }) {
         link,
       });
       if (!parsed.success) {
-        throw new FormProblem(parsed.error.issues[0]?.message ?? "Check what you wrote.");
+        throw new FormProblem(parsed.error.issues[0]?.message ?? t("contrib.check"));
       }
       const proof = await (pow.current ?? solveProofOfWork());
       pow.current = null;
@@ -96,23 +107,23 @@ export function ContributeForm({ open }: { open: boolean }) {
         kind: "error",
         message:
           err instanceof PostsClosed
-            ? "Adding places is not open yet."
+            ? t("contrib.closed")
             : err instanceof Error
               ? err.message
-              : "Could not send it.",
+              : t("contrib.failed"),
       });
     }
   }
 
   if (!open) {
-    return <p className="text-stone-600 dark:text-stone-400">Adding places is not open yet.</p>;
+    return <p className="text-stone-600 dark:text-stone-400">{t("contrib.closed")}</p>;
   }
   if (status.kind === "sent") {
     return (
       <div role="status" className="flex flex-col gap-2">
-        <p className="font-bold">Thanks. {name} shows on routes once we have checked it.</p>
+        <p className="font-bold">{t("contrib.thanks", { name })}</p>
         <Link href="/" className="text-brand-dark font-bold underline dark:text-teal-300">
-          Back to planning
+          {t("contrib.back")}
         </Link>
       </div>
     );
@@ -123,18 +134,20 @@ export function ContributeForm({ open }: { open: boolean }) {
       onSubmit={send}
       onFocus={warm}
       noValidate
-      aria-label="Add a place"
+      aria-label={t("foot.add")}
       className="flex flex-col gap-4"
     >
       <div className="flex flex-col gap-2">
-        <p className="text-sm font-bold">Where is it? Tap the map.</p>
+        <p className="text-sm font-bold">{t("contrib.where")}</p>
         <div className="h-72 overflow-hidden rounded-2xl border border-stone-200 md:h-96 dark:border-stone-700">
           <DynamicMapLibreView
             routes={[]}
             selectedRouteId={null}
             onSelectRoute={noop}
             stops={
-              pin ? [{ id: "pin", label: name || "New place", location: pin, role: "end" }] : []
+              pin
+                ? [{ id: "pin", label: name || t("contrib.newPlace"), location: pin, role: "end" }]
+                : []
             }
             places={[]}
             activePlaceId={null}
@@ -158,7 +171,7 @@ export function ContributeForm({ open }: { open: boolean }) {
             disabled={locateState.status === "locating"}
             className={`${button} border border-stone-300 dark:border-stone-600`}
           >
-            {locateState.status === "locating" ? "Finding you…" : "I am there now"}
+            {locateState.status === "locating" ? t("sos.finding") : t("contrib.here")}
           </button>
           {pin && (
             <span className="tabular font-mono text-xs">
@@ -174,12 +187,12 @@ export function ContributeForm({ open }: { open: boolean }) {
       </div>
 
       <label className="flex flex-col gap-1 text-sm font-bold">
-        Name
+        {t("contrib.name")}
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
           maxLength={120}
-          placeholder="What people there call it"
+          placeholder={t("contrib.namePh")}
           className={`${field} font-normal`}
         />
       </label>
@@ -189,24 +202,24 @@ export function ContributeForm({ open }: { open: boolean }) {
           role="status"
           className="bg-marigold-tint flex flex-col gap-1 rounded-xl px-3 py-2 text-sm dark:bg-amber-950"
         >
-          <p className="font-bold">Is it one of these? We may have it already.</p>
+          <p className="font-bold">{t("contrib.similar")}</p>
           <ul className="flex flex-col">
             {similar.map((s) => (
               <li key={s.slug}>
                 <Link href={`/place/${s.slug}`} className="underline" target="_blank">
                   {s.name}
                 </Link>{" "}
-                · {CATEGORIES[s.category as CategorySlug]?.name ?? s.category} · {s.distanceM} m
-                away
+                · {isCategorySlug(s.category) ? t(`cat.${s.category}`) : s.category} ·{" "}
+                {t("contrib.away", { m: s.distanceM })}
               </li>
             ))}
           </ul>
-          <p className="text-xs">If it is a different place, send it anyway.</p>
+          <p className="text-xs">{t("contrib.anyway")}</p>
         </div>
       )}
 
       <label className="flex flex-col gap-1 text-sm font-bold">
-        What kind of place
+        {t("contrib.kind")}
         <select
           value={category}
           onChange={(e) => setCategory(e.target.value as CategorySlug)}
@@ -214,16 +227,16 @@ export function ContributeForm({ open }: { open: boolean }) {
         >
           {PLACE_LIST_CATEGORIES.map((c) => (
             <option key={c} value={c}>
-              {CATEGORIES[c].name}
+              {t(`cat.${c}`)}
             </option>
           ))}
         </select>
       </label>
 
       <fieldset className="flex flex-col gap-1">
-        <legend className="text-sm font-bold">Best months (optional)</legend>
+        <legend className="text-sm font-bold">{t("contrib.months")}</legend>
         <div className="grid grid-cols-6 gap-1 sm:grid-cols-12">
-          {MONTH_SHORT.map((m, i) => (
+          {monthNames.map((m, i) => (
             <label key={m} className="flex min-h-11 items-center gap-1 text-sm md:min-h-8">
               <input
                 type="checkbox"
@@ -241,32 +254,30 @@ export function ContributeForm({ open }: { open: boolean }) {
       </fieldset>
 
       <label className="flex flex-col gap-1 text-sm font-bold">
-        What riders should know (optional)
+        {t("contrib.note")}
         <textarea
           value={note}
           onChange={(e) => setNote(e.target.value)}
           maxLength={NEW_PLACE_NOTE_MAX}
           rows={3}
-          placeholder="How to reach it, the last stretch of road, timings"
+          placeholder={t("contrib.notePh")}
           className={`${field} py-2 font-normal`}
         />
       </label>
 
       <label className="flex flex-col gap-1 text-sm font-bold">
-        A YouTube or Instagram link (optional)
+        {t("contrib.link")}
         <input
           type="url"
           inputMode="url"
           value={link}
           onChange={(e) => setLink(e.target.value)}
-          placeholder="A video or post that shows it"
+          placeholder={t("contrib.linkPh")}
           className={`${field} font-normal`}
         />
       </label>
 
-      <p className="text-xs text-stone-600 dark:text-stone-400">
-        We check every new place before it shows on routes. Add photos on its page once it is up.
-      </p>
+      <p className="text-xs text-stone-600 dark:text-stone-400">{t("contrib.checkNote")}</p>
       {status.kind === "error" && (
         <p role="alert" className="text-sm font-bold text-red-700 dark:text-red-400">
           {status.message}
@@ -277,7 +288,7 @@ export function ContributeForm({ open }: { open: boolean }) {
         disabled={status.kind === "sending"}
         className={`${button} bg-brand self-start text-white disabled:opacity-60`}
       >
-        {status.kind === "sending" ? "Sending…" : "Send the place"}
+        {status.kind === "sending" ? t("me.sending") : t("contrib.send")}
       </button>
     </form>
   );

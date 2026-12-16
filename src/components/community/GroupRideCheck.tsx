@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLang, useT } from "@/components/i18n/LangProvider";
 import { useRouteAlerts } from "@/components/route/useRouteAlerts";
 import { useRouteRules } from "@/components/route/useRouteRules";
 import { RideCheck } from "@/components/trip/RideCheck";
 import { useMyBike } from "@/components/trip/useMyBike";
-import { formatRideTime } from "@/lib/community/shareText";
 import { toDateTimeLocal } from "@/lib/rideCheck";
 import type { SavedTrip } from "@/lib/savedTrip";
 import type { RouteOption } from "@/lib/trip";
+import { rideTimeIn } from "./words";
 
 type Loaded =
   | { status: "loading" }
@@ -21,6 +22,8 @@ type Loaded =
  * it again. The trip is public by its link, as on the ride page; nothing here needs a seat.
  */
 export function GroupRideCheck({ tripId, startsAt }: { tripId: string; startsAt: string }) {
+  const t = useT();
+  const lang = useLang();
   const [loaded, setLoaded] = useState<Loaded>({ status: "loading" });
 
   useEffect(() => {
@@ -64,11 +67,7 @@ export function GroupRideCheck({ tripId, startsAt }: { tripId: string; startsAt:
     return <div aria-hidden className="shimmer h-14 rounded-2xl" />;
   }
   if (loaded.status === "error") {
-    return (
-      <p className="text-sm text-stone-600 dark:text-stone-400">
-        The ride check could not be loaded. The planner link above shows the same road.
-      </p>
-    );
+    return <p className="text-sm text-stone-600 dark:text-stone-400">{t("grp.checkFailed")}</p>;
   }
 
   const from = loaded.trip.stops[0]!;
@@ -82,7 +81,7 @@ export function GroupRideCheck({ tripId, startsAt }: { tripId: string; startsAt:
       to={{ label: to.label, location: to.location }}
       departure={departure}
       onDepartureChange={() => {}}
-      fixedDeparture={`${formatRideTime(startsAt)} (the ride's start)`}
+      fixedDeparture={t("grp.rideStart", { time: rideTimeIn(lang, startsAt) })}
       myBike={bike}
       onMyBikeChange={setBike}
       myBikeKept={kept}

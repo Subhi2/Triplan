@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useT } from "@/components/i18n/LangProvider";
 import type { LngLat } from "@/lib/geo";
 import { mediaSourceName } from "@/lib/media";
 import type { RidePhoto } from "@/lib/rides";
@@ -31,6 +32,7 @@ export function RideCarousel({
   linkCredit?: boolean;
   className?: string;
 }) {
+  const t = useT();
   const strip = useRef<HTMLUListElement>(null);
   const [index, setIndex] = useState(0);
   const height = size === "hero" ? "h-56 md:h-80" : size === "compact" ? "h-24" : "h-36";
@@ -65,7 +67,7 @@ export function RideCarousel({
       <div className="group/carousel relative">
         <ul
           ref={strip}
-          aria-label="Photos along the ride"
+          aria-label={t("rides.photos")}
           // Reachable by keyboard (axe: scrollable-region-focusable); the arrow keys turn it.
           tabIndex={photos.length > 1 ? 0 : undefined}
           onKeyDown={(e) => {
@@ -85,7 +87,11 @@ export function RideCarousel({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={size === "hero" ? (p.url ?? p.thumbUrl) : p.thumbUrl}
-                alt={`${p.placeName}${p.author ? `, photo by ${p.author}` : ""}`}
+                alt={
+                  p.author
+                    ? t("rides.photoBy", { place: p.placeName, author: p.author })
+                    : p.placeName
+                }
                 loading={i === 0 && size === "hero" ? "eager" : "lazy"}
                 decoding="async"
                 draggable={false}
@@ -98,7 +104,7 @@ export function RideCarousel({
           <>
             <button
               type="button"
-              aria-label="Previous photo"
+              aria-label={t("rides.prevPhoto")}
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
@@ -110,7 +116,7 @@ export function RideCarousel({
             </button>
             <button
               type="button"
-              aria-label="Next photo"
+              aria-label={t("rides.nextPhoto")}
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
@@ -140,7 +146,8 @@ export function RideCarousel({
         />
       </div>
       <p className="line-clamp-2 text-xs text-stone-600 dark:text-stone-400" aria-live="polite">
-        {current.placeName} · photo {current.author ?? "unknown author"} · {current.license} ·{" "}
+        {current.placeName} · {t("rides.photo")} {current.author ?? t("rides.unknownAuthor")} ·{" "}
+        {current.license} ·{" "}
         {linkCredit && current.pageUrl ? (
           <a href={current.pageUrl} rel="noopener noreferrer" className="underline">
             {mediaSourceName(current.source)}

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { PageLang } from "@/server/PageLang";
 import { PlaceDetailView } from "@/components/place/PlaceDetailView";
 import {
   PHONE_ACTION_BAR_SPACE,
@@ -12,12 +13,15 @@ import { ShareButtons } from "@/components/site/ShareButtons";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteNav } from "@/components/site/SiteNav";
 import { categoryStyle } from "@/lib/categories";
+import { translate } from "@/lib/i18n";
 import { PLACE_SLUG_PATTERN, type PlaceDetail } from "@/lib/placeDetail";
 import { SITE_NAME, siteUrl } from "@/lib/site";
 import { encodeStop } from "@/lib/tripUrl";
+import { langFromCookie } from "@/server/lang";
 import { getPlaceDetail } from "@/server/services/placeDetailService";
 
 // Place pages are generated on first visit and refreshed at most hourly (docs/02, "Caching").
+// Reading the `lang` cookie renders them per request; the place data stays cached.
 export const revalidate = 3600;
 
 type Props = { params: Promise<{ slug: string }> };
@@ -79,52 +83,59 @@ const secondary =
 export default async function PlacePage({ params }: Props) {
   const place = await loadPlace((await params).slug);
   if (!place) notFound();
+  const lang = await langFromCookie();
+  const t = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) =>
+    translate(lang, key, vars);
 
   const destination = encodeStop({ label: place.name, location: place.location });
   const planUrl = `/?${new URLSearchParams({ to: destination }).toString()}`;
   return (
-    <main className={`mx-auto flex max-w-2xl flex-col gap-4 px-4 pt-6 ${PHONE_ACTION_BAR_SPACE}`}>
-      <script
-        type="application/ld+json"
-        // JSON-LD must be inline; "<" is escaped so a place name cannot close the script tag.
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(placeJsonLd(place)).replace(/</g, "\\u003c"),
-        }}
-      />
-      <SiteNav />
-      <PlaceDetailView
-        place={place}
-        month={new Date().getMonth() + 1}
-        headingLevel={1}
-        actions={
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            {/* Phones: pinned to the bottom instead (PhoneActionBar below). */}
-            <Link
-              href={planUrl}
-              className="lift bg-brand hover:bg-brand-dark hidden min-h-11 items-center rounded-xl px-5 font-bold text-white md:inline-flex"
-            >
-              Plan a ride here
-            </Link>
-            <Link
-              href={`/nearby?${new URLSearchParams({ at: destination }).toString()}`}
-              className={secondary}
-            >
-              What&apos;s near here
-            </Link>
-            <ShareButtons
-              title={place.name}
-              text={`${place.name}: when to go, how to get there, what to carry`}
-              linkClassName={secondary}
-            />
-          </div>
-        }
-      />
-      <SiteFooter />
-      <PhoneActionBar>
-        <Link href={planUrl} className={PHONE_PRIMARY}>
-          Plan a ride here
-        </Link>
-      </PhoneActionBar>
-    </main>
+    // The whole page, so the top bar's Menu and the forms (client components) are in the language.
+    <PageLang lang={lang}>
+      <main className={`mx-auto flex max-w-2xl flex-col gap-4 px-4 pt-6 ${PHONE_ACTION_BAR_SPACE}`}>
+        <script
+          type="application/ld+json"
+          // JSON-LD must be inline; "<" is escaped so a place name cannot close the script tag.
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(placeJsonLd(place)).replace(/</g, "\\u003c"),
+          }}
+        />
+        <SiteNav lang={lang} />
+        <PlaceDetailView
+          place={place}
+          lang={lang}
+          month={new Date().getMonth() + 1}
+          headingLevel={1}
+          actions={
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              {/* Phones: pinned to the bottom instead (PhoneActionBar below). */}
+              <Link
+                href={planUrl}
+                className="lift bg-brand hover:bg-brand-dark hidden min-h-11 items-center rounded-xl px-5 font-bold text-white md:inline-flex"
+              >
+                {t("pd.planHere")}
+              </Link>
+              <Link
+                href={`/nearby?${new URLSearchParams({ at: destination }).toString()}`}
+                className={secondary}
+              >
+                {t("pd.nearHere")}
+              </Link>
+              <ShareButtons
+                title={place.name}
+                text={t("pd.shareText", { name: place.name })}
+                linkClassName={secondary}
+              />
+            </div>
+          }
+        />
+        <SiteFooter lang={lang} />
+        <PhoneActionBar>
+          <Link href={planUrl} className={PHONE_PRIMARY}>
+            {t("pd.planHere")}
+          </Link>
+        </PhoneActionBar>
+      </main>
+    </PageLang>
   );
 }

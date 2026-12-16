@@ -1,19 +1,18 @@
 import { en, type Messages } from "./messages/en";
-import { hi } from "./messages/hi";
-import { kn } from "./messages/kn";
-import { ml } from "./messages/ml";
-import { mr } from "./messages/mr";
-import { ta } from "./messages/ta";
+import type { Lang } from "./langs";
 
 // Languages (G12, B6): the app's own words in Kannada, Hindi, Tamil, Malayalam and Marathi.
 // The other languages are first drafts written by AI and not yet checked by native speakers;
 // the menu says so. Place names and our data stay as they are stored.
 // Chosen with the `lang` cookie (no /hi/ addresses, so search engines see the same pages).
-// Screens that already render per request (the planner, Near me) read it on the server; other
-// pages stay in English.
+// Pages that render per request read it on the server (src/server/lang.ts); static pages have a
+// copy per language under src/app/lang/[lang]/, which src/middleware.ts serves at their own address.
+//
+// This module knows only English, so the code sent to phones carries no drafts. The server loads
+// every draft (src/server/messages.ts); in the browser a page's `PageLang` hands over the one
+// language it is drawn in, which `LangProvider` registers here before its children draw.
 
-export const LANGS = ["en", "kn", "hi", "ta", "ml", "mr"] as const;
-export type Lang = (typeof LANGS)[number];
+export { DRAFT_LANGS, LANG_COOKIE, LANGS, localeOf, parseLang, type Lang } from "./langs";
 
 /** Each language's name in its own script, for the switcher. */
 export const LANG_NAMES: Record<Lang, string> = {
@@ -25,18 +24,15 @@ export const LANG_NAMES: Record<Lang, string> = {
   mr: "मराठी",
 };
 
-export const LANG_COOKIE = "lang";
-
-/** Every language but English is an unchecked draft. */
-export const DRAFT_LANGS: ReadonlySet<Lang> = new Set(["kn", "hi", "ta", "ml", "mr"]);
-
-const MESSAGES: Record<Lang, Partial<Messages>> = { en, kn, hi, ta, ml, mr };
-
-export function parseLang(value: string | null | undefined): Lang {
-  return (LANGS as readonly string[]).includes(value ?? "") ? (value as Lang) : "en";
-}
-
+export type { Messages };
 export type MessageKey = keyof Messages;
+
+const drafts: Partial<Record<Lang, Partial<Messages>>> = {};
+
+/** Makes a language's draft known to `translate` (the same words each time, so safe to repeat). */
+export function registerMessages(lang: Lang, messages: Partial<Messages>): void {
+  if (lang !== "en") drafts[lang] = messages;
+}
 
 /** The text for a key in a language, English when the draft lacks it, with {name} filled in. */
 export function translate(
@@ -44,6 +40,6 @@ export function translate(
   key: MessageKey,
   vars: Record<string, string | number> = {},
 ): string {
-  const text = MESSAGES[lang][key] ?? en[key];
+  const text = drafts[lang]?.[key] ?? en[key];
   return text.replace(/\{(\w+)\}/g, (m, name: string) => (name in vars ? String(vars[name]) : m));
 }

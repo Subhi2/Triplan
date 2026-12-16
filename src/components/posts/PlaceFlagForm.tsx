@@ -1,9 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useT } from "@/components/i18n/LangProvider";
 import {
   PLACE_FLAG_KINDS,
-  PLACE_FLAG_LABELS,
   placeFlagInputSchema,
   REPORT_NOTE_MAX,
   type PlaceFlagKind,
@@ -28,6 +28,7 @@ export function PlaceFlagForm({ slug, placeName }: { slug: string; placeName: st
   const [note, setNote] = useState("");
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const pow = useRef<Promise<PowPayload> | null>(null);
+  const t = useT();
 
   function start() {
     setOpen(true);
@@ -42,7 +43,12 @@ export function PlaceFlagForm({ slug, placeName }: { slug: string; placeName: st
     try {
       const parsed = placeFlagInputSchema.safeParse({ kind, note });
       if (!parsed.success) {
-        throw new FormProblem(parsed.error.issues[0]?.message ?? "Check what you wrote.");
+        const issue = parsed.error.issues[0];
+        throw new FormProblem(
+          issue?.path[0] === "note" && kind === "other"
+            ? t("pd.flag.sayWhat")
+            : (issue?.message ?? t("pd.flag.check")),
+        );
       }
       const proof = await (pow.current ?? solveProofOfWork());
       pow.current = null;
@@ -61,10 +67,10 @@ export function PlaceFlagForm({ slug, placeName }: { slug: string; placeName: st
         kind: "error",
         message:
           err instanceof PostsClosed
-            ? "This is not open yet."
+            ? t("pd.flag.closed")
             : err instanceof Error
               ? err.message
-              : "Could not send it.",
+              : t("pd.flag.failed"),
       });
     }
   }
@@ -72,7 +78,7 @@ export function PlaceFlagForm({ slug, placeName }: { slug: string; placeName: st
   if (status.kind === "sent") {
     return (
       <p role="status" className="text-sm text-stone-600 dark:text-stone-400">
-        Thanks. We will check {placeName} and fix it.
+        {t("pd.flag.thanks", { place: placeName })}
       </p>
     );
   }
@@ -85,18 +91,20 @@ export function PlaceFlagForm({ slug, placeName }: { slug: string; placeName: st
           onClick={start}
           className="text-brand-dark inline-flex min-h-11 items-center self-start text-sm font-bold hover:underline md:min-h-0 dark:text-teal-300"
         >
-          Something wrong here?
+          {t("pd.flag.open")}
         </button>
       )}
       {open && (
         <form
           onSubmit={send}
           noValidate
-          aria-label="Something wrong here"
+          aria-label={t("pd.flag.form")}
           className="flex flex-col gap-3 rounded-xl border border-stone-200 p-3 dark:border-stone-700"
         >
           <fieldset className="flex flex-col gap-1">
-            <legend className="text-sm font-bold">What is wrong with {placeName}?</legend>
+            <legend className="text-sm font-bold">
+              {t("pd.flag.legend", { place: placeName })}
+            </legend>
             {PLACE_FLAG_KINDS.map((k) => (
               <label key={k} className="flex min-h-11 items-center gap-2 text-sm md:min-h-8">
                 <input
@@ -105,24 +113,22 @@ export function PlaceFlagForm({ slug, placeName }: { slug: string; placeName: st
                   checked={kind === k}
                   onChange={() => setKind(k)}
                 />
-                {PLACE_FLAG_LABELS[k]}
+                {t(`pd.flag.kind.${k}`)}
               </label>
             ))}
           </fieldset>
           <label className="flex flex-col gap-1 text-sm font-bold">
-            {kind === "other" ? "What is wrong" : "Anything to add (optional)"}
+            {kind === "other" ? t("pd.flag.whatWrong") : t("pd.flag.addNote")}
             <textarea
               value={note}
               onChange={(e) => setNote(e.target.value)}
               maxLength={REPORT_NOTE_MAX}
               rows={2}
-              placeholder="Where it really is, or what it really is"
+              placeholder={t("pd.flag.placeholder")}
               className={`${field} py-2 font-normal`}
             />
           </label>
-          <p className="text-xs text-stone-600 dark:text-stone-400">
-            Only we read this; it is not shown on the site.
-          </p>
+          <p className="text-xs text-stone-600 dark:text-stone-400">{t("pd.flag.private")}</p>
           {status.kind === "error" && (
             <p role="alert" className="text-sm font-bold text-red-700 dark:text-red-400">
               {status.message}
@@ -134,14 +140,14 @@ export function PlaceFlagForm({ slug, placeName }: { slug: string; placeName: st
               disabled={status.kind === "sending"}
               className={`${button} bg-brand text-white disabled:opacity-60`}
             >
-              {status.kind === "sending" ? "Sending…" : "Send"}
+              {status.kind === "sending" ? t("pd.sending") : t("pd.flag.send")}
             </button>
             <button
               type="button"
               onClick={() => setOpen(false)}
               className={`${button} border border-stone-300 dark:border-stone-600`}
             >
-              Cancel
+              {t("pd.cancel")}
             </button>
           </div>
         </form>

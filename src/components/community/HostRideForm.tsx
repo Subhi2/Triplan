@@ -3,24 +3,20 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { useT } from "@/components/i18n/LangProvider";
 import type { PowPayload } from "@/components/posts/postClient";
 import { formatDuration, formatKm } from "@/lib/format";
 import { canClub } from "@/lib/community/roles";
 import {
-  COMMUNITY_VEHICLE_LABELS,
   COMMUNITY_VEHICLES,
   groupRideInputSchema,
   RIDE_ABOUT_MAX,
-  RIDE_JOIN_LABELS,
   RIDE_JOIN_POLICIES,
-  RIDE_NEED_LABELS,
   RIDE_NEEDS,
-  RIDE_PACE_LABELS,
   RIDE_PACES,
   RIDE_SEATS_MAX,
   RIDE_TITLE_MAX,
   RIDE_VISIBILITIES,
-  RIDE_VISIBILITY_LABELS,
   type GroupRideInput,
   type RideNeed,
 } from "@/lib/community/schemas";
@@ -30,6 +26,7 @@ import { trackEvent } from "@/lib/track";
 import { deviceTripIds } from "@/lib/tripTokens";
 import { NicknamePrompt, useRider } from "./RiderGate";
 import { communityFetch, startProofOfWork } from "./riderSession";
+import { fillParts } from "@/components/i18n/fillParts";
 import {
   card,
   chip,
@@ -60,13 +57,13 @@ function nextSaturdayMorning(now = new Date()): Date {
 function Chips<T extends string>({
   legend,
   options,
-  labels,
+  labelOf,
   value,
   onChange,
 }: {
   legend: string;
   options: readonly T[];
-  labels: Record<T, string>;
+  labelOf: (option: T) => string;
   value: T;
   onChange: (v: T) => void;
 }) {
@@ -82,7 +79,7 @@ function Chips<T extends string>({
             onClick={() => onChange(o)}
             className={`${chip} ${value === o ? chipOn : chipOff}`}
           >
-            {labels[o]}
+            {labelOf(o)}
           </button>
         ))}
       </div>
@@ -92,6 +89,7 @@ function Chips<T extends string>({
 
 /** With no trip in the link: the trips on this device to pick from, or the planner. */
 function PickTrip({ club }: { club: ClubPublic | null }) {
+  const t = useT();
   const [trips, setTrips] = useState<TripSummary[] | null>(null);
   useEffect(() => {
     const ids = deviceTripIds();
@@ -103,24 +101,24 @@ function PickTrip({ club }: { club: ClubPublic | null }) {
   }, []);
   const clubParam = club ? `&club=${club.slug}` : "";
   return (
-    <section aria-label="Pick a trip" className="flex flex-col gap-3">
-      <p>A group ride follows one of your saved trips. Pick the road:</p>
+    <section aria-label={t("grp.pickTrip")} className="flex flex-col gap-3">
+      <p>{t("grp.pickTripText")}</p>
       {trips === null ? (
-        <p className={muted}>Loading your trips…</p>
+        <p className={muted}>{t("grp.loadingTrips")}</p>
       ) : trips.length === 0 ? (
-        <p className={muted}>No saved trips on this device yet.</p>
+        <p className={muted}>{t("grp.noTrips")}</p>
       ) : (
         <ul className="flex flex-col gap-2">
-          {trips.map((t) => (
-            <li key={t.id}>
+          {trips.map((trip) => (
+            <li key={trip.id}>
               <Link
-                href={`/group-rides/new?trip=${t.id}${clubParam}`}
+                href={`/group-rides/new?trip=${trip.id}${clubParam}`}
                 className={`${card} flex flex-col gap-1 hover:border-stone-400`}
               >
-                <span className="font-bold">{t.title}</span>
+                <span className="font-bold">{trip.title}</span>
                 <span className={`text-sm ${muted}`}>
-                  {t.from} → {t.to}
-                  {t.distanceKm !== null && <> · {formatKm(t.distanceKm * 1000)}</>}
+                  {trip.from} → {trip.to}
+                  {trip.distanceKm !== null && <> · {formatKm(trip.distanceKm * 1000)}</>}
                 </span>
               </Link>
             </li>
@@ -128,7 +126,7 @@ function PickTrip({ club }: { club: ClubPublic | null }) {
         </ul>
       )}
       <Link href="/" className={`${primaryButton} self-start`}>
-        Plan and save a trip
+        {t("grp.planTrip")}
       </Link>
     </section>
   );
@@ -140,6 +138,7 @@ function PickTrip({ club }: { club: ClubPublic | null }) {
  * to riders who are in.
  */
 export function HostRideForm({ trip, club }: { trip: SavedTrip | null; club: ClubPublic | null }) {
+  const t = useT();
   const router = useRouter();
   const { me, loading } = useRider();
   const start = trip?.stops[0];
@@ -174,16 +173,19 @@ export function HostRideForm({ trip, club }: { trip: SavedTrip | null; club: Clu
   }, [club, me]);
 
   if (loading) return null;
-  if (!me) return <NicknamePrompt why="as the ride's host" onReady={() => {}} />;
+  if (!me) return <NicknamePrompt why={t("grp.whyHost")} onReady={() => {}} />;
   if (!trip) return <PickTrip club={club} />;
   if (club && clubOk === false) {
     return (
       <p className={muted}>
-        Only the owner and admins of {club.name} host its rides.{" "}
-        <Link href="/group-rides/new" className="font-bold underline">
-          Host it as your own ride
-        </Link>
-        .
+        {fillParts(t("grp.clubOnly"), {
+          club: club.name,
+          link: (
+            <Link href="/group-rides/new" className="font-bold underline">
+              {t("grp.hostOwn")}
+            </Link>
+          ),
+        })}
       </p>
     );
   }
@@ -212,12 +214,12 @@ export function HostRideForm({ trip, club }: { trip: SavedTrip | null; club: Clu
       const path = parsed.error.issues[0]?.path[0];
       setError(
         path === "title"
-          ? "Give the ride a name of 3 to 80 characters."
+          ? t("grp.nameRule")
           : path === "startsAt"
-            ? "Pick the day and time you leave."
+            ? t("grp.timeRule")
             : path === "meetLabel"
-              ? "Say where riders meet (a town or area)."
-              : (parsed.error.issues[0]?.message ?? "Check the form."),
+              ? t("grp.meetRule")
+              : (parsed.error.issues[0]?.message ?? t("club.checkForm")),
       );
       return;
     }
@@ -235,16 +237,16 @@ export function HostRideForm({ trip, club }: { trip: SavedTrip | null; club: Clu
       router.push(`/group-rides/${id}`);
     } catch (err) {
       pow.current = null;
-      setError(err instanceof Error ? err.message : "Could not put the ride up");
+      setError(err instanceof Error ? err.message : t("grp.saveFailed"));
       setBusy(false);
     }
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-5" aria-label="Host a group ride">
+    <form onSubmit={submit} className="flex flex-col gap-5" aria-label={t("grp.newTitle")}>
       <div className={`${card} flex flex-col gap-1`}>
         <span className="text-xs font-bold tracking-wide text-stone-600 uppercase dark:text-stone-400">
-          The road
+          {t("grp.road")}
         </span>
         <span className="font-bold">{trip.title}</span>
         <span className={`tabular font-mono text-sm`}>
@@ -252,10 +254,10 @@ export function HostRideForm({ trip, club }: { trip: SavedTrip | null; club: Clu
           {trip.distanceKm !== null && <> · {formatKm(trip.distanceKm * 1000)}</>}
           {trip.durationMin !== null && <> · {formatDuration(trip.durationMin)}</>}
         </span>
-        {club && <span className={`text-sm ${muted}`}>A ride of {club.name}</span>}
+        {club && <span className={`text-sm ${muted}`}>{t("grp.ofClub", { club: club.name })}</span>}
       </div>
       <label className={label}>
-        Ride name
+        {t("grp.name")}
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
@@ -265,7 +267,7 @@ export function HostRideForm({ trip, club }: { trip: SavedTrip | null; club: Clu
         />
       </label>
       <label className={label}>
-        Leaving
+        {t("grp.leaving")}
         <input
           type="datetime-local"
           value={when}
@@ -275,24 +277,24 @@ export function HostRideForm({ trip, club }: { trip: SavedTrip | null; club: Clu
         />
       </label>
       <label className={label}>
-        Meeting in (everyone sees this)
+        {t("grp.meetingIn")}
         <input
           value={meetLabel}
           onChange={(e) => setMeetLabel(e.target.value)}
           maxLength={60}
           required
           className={field}
-          placeholder="Town where you meet"
+          placeholder={t("grp.meetPlaceholder")}
         />
       </label>
       <label className={label}>
-        Exact meeting point (only riders who are in see it)
+        {t("grp.exactPoint")}
         <input
           value={meetNote}
           onChange={(e) => setMeetNote(e.target.value)}
           maxLength={200}
           className={field}
-          placeholder="The exact spot, like a fuel pump or landmark"
+          placeholder={t("grp.exactPlaceholder")}
         />
       </label>
       <label className="-mt-3 inline-flex min-h-11 items-center gap-2 text-sm md:min-h-0">
@@ -302,10 +304,10 @@ export function HostRideForm({ trip, club }: { trip: SavedTrip | null; club: Clu
           onChange={(e) => setMeetAtStart(e.target.checked)}
           className="h-5 w-5"
         />
-        Pin the meeting point at the trip&apos;s start
+        {t("grp.pinStart")}
       </label>
       <label className={label}>
-        Seats for riders (besides you)
+        {t("grp.seatsFor")}
         <input
           type="number"
           inputMode="numeric"
@@ -317,24 +319,24 @@ export function HostRideForm({ trip, club }: { trip: SavedTrip | null; club: Clu
           }
           className={`${field} tabular max-w-32 font-mono`}
         />
-        <span className={hint}>A rider with a pillion takes two.</span>
+        <span className={hint}>{t("grp.pillionHint")}</span>
       </label>
       <Chips
-        legend="Who rides"
+        legend={t("club.whoRides")}
         options={COMMUNITY_VEHICLES}
-        labels={COMMUNITY_VEHICLE_LABELS}
+        labelOf={(v) => t(`club.vehicle.${v}`)}
         value={vehicle}
         onChange={setVehicle}
       />
       <Chips
-        legend="Pace"
+        legend={t("grp.paceLabel")}
         options={RIDE_PACES}
-        labels={RIDE_PACE_LABELS}
+        labelOf={(p) => t(`grp.pace.${p}`)}
         value={pace}
         onChange={setPace}
       />
       <fieldset className="flex flex-col gap-2">
-        <legend className="text-sm font-bold">Riders need</legend>
+        <legend className="text-sm font-bold">{t("grp.needsLegend")}</legend>
         <div className="flex flex-wrap gap-2">
           {RIDE_NEEDS.map((n) => {
             const on = needs.includes(n);
@@ -348,39 +350,39 @@ export function HostRideForm({ trip, club }: { trip: SavedTrip | null; club: Clu
                 }
                 className={`${chip} ${on ? chipOn : chipOff}`}
               >
-                {RIDE_NEED_LABELS[n]}
+                {t(`grp.need.${n}`)}
               </button>
             );
           })}
         </div>
       </fieldset>
       <Chips
-        legend="Who can see it"
+        legend={t("grp.whoSees")}
         options={club ? RIDE_VISIBILITIES : RIDE_VISIBILITIES.filter((v) => v !== "club")}
-        labels={RIDE_VISIBILITY_LABELS}
+        labelOf={(v) => t(`grp.vis.${v}`)}
         value={visibility}
         onChange={setVisibility}
       />
       <Chips
-        legend="Joining"
+        legend={t("club.joining")}
         options={RIDE_JOIN_POLICIES}
-        labels={RIDE_JOIN_LABELS}
+        labelOf={(p) => t(`grp.join.${p}`)}
         value={joinPolicy}
         onChange={setJoinPolicy}
       />
       <label className={label}>
-        About the ride (optional)
+        {t("grp.aboutLabel")}
         <textarea
           value={about}
           onChange={(e) => setAbout(e.target.value)}
           maxLength={RIDE_ABOUT_MAX}
           rows={4}
           className={`${field} py-2`}
-          placeholder="Plan for the day: stops, pace, when you'll be back"
+          placeholder={t("grp.aboutPlaceholder")}
         />
       </label>
       <label className={label}>
-        WhatsApp group link (optional)
+        {t("club.whatsapp")}
         <input
           value={whatsapp}
           onChange={(e) => setWhatsapp(e.target.value)}
@@ -388,7 +390,7 @@ export function HostRideForm({ trip, club }: { trip: SavedTrip | null; club: Clu
           placeholder="https://chat.whatsapp.com/…"
           className={field}
         />
-        <span className={hint}>Only riders who are in see it.</span>
+        <span className={hint}>{t("grp.whatsappHint")}</span>
       </label>
       {error && (
         <p role="alert" className={errorText}>
@@ -396,7 +398,7 @@ export function HostRideForm({ trip, club }: { trip: SavedTrip | null; club: Clu
         </p>
       )}
       <button type="submit" disabled={busy} className={`${primaryButton} self-start`}>
-        {busy ? "Putting it up…" : "Put the ride up"}
+        {busy ? t("grp.putting") : t("grp.putUp")}
       </button>
     </form>
   );

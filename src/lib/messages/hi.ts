@@ -1,4 +1,8 @@
 import type { Messages } from "./en";
+import { hi as placeHi } from "./pages/place/hi";
+import { hi as ridesHi } from "./pages/rides/hi";
+import { hi as communityHi } from "./pages/community/hi";
+import { hi as infoHi } from "./pages/info/hi";
 
 /** Hindi: a first draft written by AI, not yet checked by a native speaker (G12). */
 export const hi: Partial<Messages> = {
@@ -582,4 +586,9 @@ export const hi: Partial<Messages> = {
     "दूसरे राइडर्स सिर्फ़ यही नाम देखते हैं। ईमेल या फ़ोन नंबर की ज़रूरत नहीं; जब तक आप ईमेल से न रखें, आपका अकाउंट इसी डिवाइस पर रहता है।",
   "nick.continue": "आगे बढ़ें",
   "nick.saveFailed": "आपका उपनाम सहेजा नहीं जा सका",
+  // The content pages' words, one file per area (src/lib/messages/pages/).
+  ...placeHi,
+  ...ridesHi,
+  ...communityHi,
+  ...infoHi,
 };

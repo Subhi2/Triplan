@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { MONTH_SHORT } from "@/lib/months";
-import { VEHICLE_LABELS } from "@/lib/placeDetail";
+import { useLang, useT } from "@/components/i18n/LangProvider";
+import { monthShort, vehicleWord } from "@/components/place/placeText";
 import { REVIEW_BODY_MAX, REVIEW_VEHICLES, reviewInputSchema } from "@/lib/riderPosts";
 import {
   deviceKey,
@@ -44,6 +44,8 @@ export function ReviewForm({ slug, placeName }: { slug: string; placeName: strin
   const [vehicle, setVehicle] = useState("");
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const pow = useRef<Promise<PowPayload> | null>(null);
+  const t = useT();
+  const lang = useLang();
 
   useEffect(() => setMine(hasReviewed(slug)), [slug]);
 
@@ -72,12 +74,12 @@ export function ReviewForm({ slug, placeName }: { slug: string; placeName: strin
         kind: "error",
         message:
           path === "rating"
-            ? "Pick 1 to 5 stars."
+            ? t("pd.rev.pickStars")
             : path === "nickname"
-              ? "Add a name to show with your review."
+              ? t("pd.rev.needName")
               : path === "visitedMonth"
-                ? "Pick the month too, or leave the year empty."
-                : (issue?.message ?? "Check the review."),
+                ? t("pd.rev.needMonth")
+                : (issue?.message ?? t("pd.rev.check")),
       });
       return;
     }
@@ -102,10 +104,10 @@ export function ReviewForm({ slug, placeName }: { slug: string; placeName: strin
         kind: "error",
         message:
           err instanceof PostsClosed
-            ? "Reviews are not open yet."
+            ? t("pd.rev.closed")
             : err instanceof Error
               ? err.message
-              : "Could not send the review.",
+              : t("pd.rev.failed"),
       });
     }
   }
@@ -122,16 +124,16 @@ export function ReviewForm({ slug, placeName }: { slug: string; placeName: strin
       setMine(false);
       setStatus({ kind: "deleted" });
     } else {
-      setStatus({ kind: "error", message: res ? await postError(res) : "No connection." });
+      setStatus({ kind: "error", message: res ? await postError(res) : t("pd.rev.offline") });
     }
   }
 
   const thisYear = new Date().getFullYear();
   const message =
     status.kind === "sent"
-      ? "Thanks. Your review shows here once it has been checked, usually within a day."
+      ? t("pd.rev.thanks")
       : status.kind === "deleted"
-        ? "Your review is deleted."
+        ? t("pd.rev.deleted")
         : status.kind === "error"
           ? status.message
           : null;
@@ -145,7 +147,7 @@ export function ReviewForm({ slug, placeName }: { slug: string; placeName: strin
             onClick={start}
             className={`${button} border border-stone-300 dark:border-stone-600`}
           >
-            {mine ? "Change my review" : "Write a review"}
+            {mine ? t("pd.rev.change") : t("pd.rev.write")}
           </button>
           {mine && (
             <button
@@ -154,7 +156,7 @@ export function ReviewForm({ slug, placeName }: { slug: string; placeName: strin
               disabled={status.kind === "sending"}
               className={`${button} text-stone-700 underline dark:text-stone-300`}
             >
-              Delete my review
+              {t("pd.rev.delete")}
             </button>
           )}
         </div>
@@ -163,11 +165,11 @@ export function ReviewForm({ slug, placeName }: { slug: string; placeName: strin
       {open && (
         <form
           onSubmit={send}
-          aria-label={`Review of ${placeName}`}
+          aria-label={t("pd.rev.form", { place: placeName })}
           className="flex flex-col gap-3 rounded-xl border border-stone-200 p-3 dark:border-stone-700"
         >
           <fieldset className="flex flex-col gap-1">
-            <legend className="text-sm font-bold">Your rating</legend>
+            <legend className="text-sm font-bold">{t("pd.rev.rating")}</legend>
             <div className="flex gap-1">
               {[1, 2, 3, 4, 5].map((n) => (
                 <label
@@ -193,7 +195,7 @@ export function ReviewForm({ slug, placeName }: { slug: string; placeName: strin
                     ★
                   </span>
                   <span className="sr-only">
-                    {n} star{n === 1 ? "" : "s"}
+                    {n === 1 ? t("pd.rev.oneStar") : t("pd.rev.stars", { n })}
                   </span>
                 </label>
               ))}
@@ -201,33 +203,33 @@ export function ReviewForm({ slug, placeName }: { slug: string; placeName: strin
           </fieldset>
 
           <label className="flex flex-col gap-1 text-sm font-bold">
-            What should riders know?
+            {t("pd.rev.body")}
             <textarea
               value={body}
               onChange={(e) => setBody(e.target.value)}
               maxLength={REVIEW_BODY_MAX}
               rows={4}
               className={`${field} py-2 font-normal`}
-              placeholder="The road in, parking, crowds, the best time…"
+              placeholder={t("pd.rev.placeholder")}
             />
           </label>
 
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             <label className="flex flex-col gap-1 text-sm font-bold">
-              Visited in
+              {t("pd.rev.visited")}
               <select value={month} onChange={(e) => setMonth(e.target.value)} className={field}>
-                <option value="">Month</option>
-                {MONTH_SHORT.map((m, i) => (
-                  <option key={m} value={i + 1}>
-                    {m}
+                <option value="">{t("pd.rev.month")}</option>
+                {Array.from({ length: 12 }, (_, i) => (
+                  <option key={i} value={i + 1}>
+                    {monthShort(lang, i + 1)}
                   </option>
                 ))}
               </select>
             </label>
             <label className="flex flex-col gap-1 text-sm font-bold">
-              Year
+              {t("pd.rev.year")}
               <select value={year} onChange={(e) => setYear(e.target.value)} className={field}>
-                <option value="">Year</option>
+                <option value="">{t("pd.rev.year")}</option>
                 {[0, 1, 2, 3, 4, 5].map((d) => (
                   <option key={d} value={thisYear - d}>
                     {thisYear - d}
@@ -236,7 +238,7 @@ export function ReviewForm({ slug, placeName }: { slug: string; placeName: strin
               </select>
             </label>
             <label className="flex flex-col gap-1 text-sm font-bold">
-              Came by
+              {t("pd.rev.cameBy")}
               <select
                 value={vehicle}
                 onChange={(e) => setVehicle(e.target.value)}
@@ -245,7 +247,7 @@ export function ReviewForm({ slug, placeName }: { slug: string; placeName: strin
                 <option value="">—</option>
                 {REVIEW_VEHICLES.map((v) => (
                   <option key={v} value={v}>
-                    {VEHICLE_LABELS[v]}
+                    {vehicleWord(lang, v)}
                   </option>
                 ))}
               </select>
@@ -253,7 +255,7 @@ export function ReviewForm({ slug, placeName }: { slug: string; placeName: strin
           </div>
 
           <label className="flex flex-col gap-1 text-sm font-bold">
-            Your name
+            {t("pd.rev.name")}
             <input
               value={nickname}
               onChange={(e) => setNickname(e.target.value)}
@@ -263,24 +265,21 @@ export function ReviewForm({ slug, placeName }: { slug: string; placeName: strin
             />
           </label>
 
-          <p className="text-xs text-stone-600 dark:text-stone-400">
-            No sign-in. Your review is checked before it shows, and only this phone can change or
-            delete it.
-          </p>
+          <p className="text-xs text-stone-600 dark:text-stone-400">{t("pd.rev.note")}</p>
           <div className="flex flex-wrap gap-2">
             <button
               type="submit"
               disabled={status.kind === "sending"}
               className={`${button} bg-brand text-white disabled:opacity-60`}
             >
-              {status.kind === "sending" ? "Sending…" : "Send review"}
+              {status.kind === "sending" ? t("pd.sending") : t("pd.rev.send")}
             </button>
             <button
               type="button"
               onClick={() => setOpen(false)}
               className={`${button} border border-stone-300 dark:border-stone-600`}
             >
-              Cancel
+              {t("pd.cancel")}
             </button>
           </div>
         </form>

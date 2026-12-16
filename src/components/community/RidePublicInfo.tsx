@@ -1,15 +1,14 @@
+"use client";
+
 import Link from "next/link";
+import { useLang, useT } from "@/components/i18n/LangProvider";
 import { RouteSketch } from "@/components/ride/RouteSketch";
 import { formatDuration, formatKm } from "@/lib/format";
-import {
-  COMMUNITY_VEHICLE_LABELS,
-  RIDE_NEED_LABELS,
-  RIDE_PACE_LABELS,
-} from "@/lib/community/schemas";
-import { formatRideTime } from "@/lib/community/shareText";
 import type { GroupRidePublic } from "@/lib/community/views";
 import { RideStateChip } from "./Cards";
 import { muted, secondaryButton } from "./ui";
+import { rideTimeIn } from "./words";
+import { fillParts } from "@/components/i18n/fillParts";
 
 /** A fact tile: label muted, value large in mono. */
 function Fact({ label, value }: { label: string; value: string }) {
@@ -27,11 +26,14 @@ function Fact({ label, value }: { label: string; value: string }) {
  * and in the browser for a members-only ride once the viewer is known to be a member.
  */
 export function RidePublicInfo({ ride }: { ride: GroupRidePublic }) {
+  const t = useT();
+  const lang = useLang();
+  const host = <span className="font-bold">{ride.host}</span>;
   return (
     <div className="flex flex-col gap-4">
       <header className="flex flex-col gap-2">
         <p className="tabular text-brand-dark font-mono text-sm font-semibold dark:text-teal-300">
-          {formatRideTime(ride.startsAt)} · meet in {ride.meetLabel}
+          {rideTimeIn(lang, ride.startsAt)} · {t("grp.meetIn", { place: ride.meetLabel })}
         </p>
         <h1 className="font-display text-3xl font-extrabold tracking-tight md:text-4xl">
           {ride.title}
@@ -41,27 +43,27 @@ export function RidePublicInfo({ ride }: { ride: GroupRidePublic }) {
           {ride.viaLabel && <> · {ride.viaLabel}</>}
         </p>
         <p className="text-sm">
-          Hosted by <span className="font-bold">{ride.host}</span>
-          {ride.club && (
-            <>
-              {" "}
-              for{" "}
-              <Link
-                href={`/clubs/${ride.club.slug}`}
-                className="text-brand-dark font-bold hover:underline dark:text-teal-300"
-              >
-                {ride.club.name}
-              </Link>
-            </>
-          )}
+          {ride.club
+            ? fillParts(t("grp.hostedFor"), {
+                host,
+                club: (
+                  <Link
+                    href={`/clubs/${ride.club.slug}`}
+                    className="text-brand-dark font-bold hover:underline dark:text-teal-300"
+                  >
+                    {ride.club.name}
+                  </Link>
+                ),
+              })
+            : fillParts(t("grp.hostedBy"), { host })}
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <RideStateChip state={ride.state} seatsLeft={ride.seatsLeft} />
           <span className={`text-sm ${muted}`}>
-            <span className="tabular font-mono">{ride.seats}</span> seats ·{" "}
-            {ride.joinPolicy === "open"
-              ? "riders get in while seats last"
-              : "the host approves each rider"}
+            {fillParts(t("grp.nSeats"), {
+              n: <span className="tabular font-mono">{ride.seats}</span>,
+            })}{" "}
+            · {ride.joinPolicy === "open" ? t("grp.policyOpen") : t("grp.policyApproval")}
           </span>
         </div>
       </header>
@@ -73,23 +75,23 @@ export function RidePublicInfo({ ride }: { ride: GroupRidePublic }) {
       )}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {ride.distanceKm !== null && (
-          <Fact label="Distance" value={formatKm(ride.distanceKm * 1000)} />
+          <Fact label={t("grp.distance")} value={formatKm(ride.distanceKm * 1000)} />
         )}
         {ride.durationMin !== null && (
-          <Fact label="Riding" value={formatDuration(ride.durationMin)} />
+          <Fact label={t("grp.ridingFact")} value={formatDuration(ride.durationMin)} />
         )}
-        <Fact label="Pace" value={RIDE_PACE_LABELS[ride.pace]} />
-        <Fact label="For" value={COMMUNITY_VEHICLE_LABELS[ride.vehicle]} />
+        <Fact label={t("grp.paceLabel")} value={t(`grp.pace.${ride.pace}`)} />
+        <Fact label={t("grp.forFact")} value={t(`club.vehicle.${ride.vehicle}`)} />
       </div>
       {ride.needs.length > 0 && (
         <p className="text-sm">
-          <span className="font-bold">Riders need:</span>{" "}
-          {ride.needs.map((n) => RIDE_NEED_LABELS[n]).join(" · ")}
+          <span className="font-bold">{t("grp.needsLabel")}</span>{" "}
+          {ride.needs.map((n) => t(`grp.need.${n}`)).join(" · ")}
         </p>
       )}
       {ride.about && <p className="whitespace-pre-line">{ride.about}</p>}
       <Link href={`/trips/${ride.tripId}`} className={`${secondaryButton} self-start`}>
-        See the road and its stops in the planner
+        {t("grp.seeRoad")}
       </Link>
     </div>
   );

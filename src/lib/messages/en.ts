@@ -1,3 +1,8 @@
+import { en as placeEn } from "./pages/place/en";
+import { en as ridesEn } from "./pages/rides/en";
+import { en as communityEn } from "./pages/community/en";
+import { en as infoEn } from "./pages/info/en";
+
 // The app's own words in English: the source for every other language (src/lib/i18n.ts).
 export const en = {
   "trip.start": "Start",
@@ -581,6 +586,11 @@ export const en = {
     "Other riders see only this name. No email or phone number is needed; your account lives on this device until you keep it with an email.",
   "nick.continue": "Continue",
   "nick.saveFailed": "Could not save your nickname",
+  // The content pages' words, one file per area (src/lib/messages/pages/).
+  ...placeEn,
+  ...ridesEn,
+  ...communityEn,
+  ...infoEn,
 } as const;
 
 export type Messages = { [K in keyof typeof en]: string };
