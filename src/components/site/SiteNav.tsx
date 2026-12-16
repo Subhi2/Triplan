@@ -2,6 +2,7 @@ import Link from "next/link";
 import { UpdatesBadge } from "@/components/community/UpdatesBadge";
 import { translate, type Lang } from "@/lib/i18n";
 import { SITE_NAME } from "@/lib/site";
+import { LangButton } from "./LangSwitch";
 import { SiteMenu } from "./SiteMenu";
 import { ThemeToggle } from "./ThemeToggle";
 import { SITE_LINKS, type SiteSection } from "./siteLinks";
@@ -34,8 +35,9 @@ export function SiteNav({
         >
           {SITE_NAME}
         </Link>
-        {/* A narrow bar has it in the Menu. */}
+        {/* A narrow bar has both in the Menu. */}
         <ThemeToggle className="@max-[52rem]:hidden" />
+        <LangButton className="@max-[52rem]:hidden" />
       </div>
       <div className="flex items-center gap-x-1">
         <ul className="flex flex-wrap items-center gap-x-1 text-sm font-bold">
