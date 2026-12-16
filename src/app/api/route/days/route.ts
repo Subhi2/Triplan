@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { daysRequestSchema } from "@/lib/multiDay";
 import { planDays } from "@/server/services/dayPlanService";
+import { errorText } from "@/server/errorText";
 
 /**
  * POST { routeId | geometry, distanceKm, durationMin; hoursPerDay; days? } -> DayPlan
@@ -13,18 +14,21 @@ export async function POST(request: Request) {
   const parsed = daysRequestSchema.safeParse(body);
   if (!parsed.success) {
     return Response.json(
-      { error: "Invalid request", issues: z.flattenError(parsed.error) },
+      { error: await errorText("e.invalidRequest"), issues: z.flattenError(parsed.error) },
       { status: 400 },
     );
   }
   try {
     const plan = await planDays(parsed.data);
     if (!plan) {
-      return Response.json({ error: "Route not found", code: "ROUTE_NOT_FOUND" }, { status: 404 });
+      return Response.json(
+        { error: await errorText("e.routeNotFound"), code: "ROUTE_NOT_FOUND" },
+        { status: 404 },
+      );
     }
     return Response.json(plan);
   } catch (err) {
     console.error("POST /api/route/days failed", err);
-    return Response.json({ error: "Could not split the route into days" }, { status: 500 });
+    return Response.json({ error: await errorText("e.daysFailed") }, { status: 500 });
   }
 }

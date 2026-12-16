@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/components/i18n/LangProvider";
+import { issueText } from "@/lib/errorText";
 import type { PowPayload } from "@/components/posts/postClient";
 import { formatDuration, formatKm } from "@/lib/format";
 import { canClub } from "@/lib/community/roles";
@@ -219,7 +220,9 @@ export function HostRideForm({ trip, club }: { trip: SavedTrip | null; club: Clu
             ? t("grp.timeRule")
             : path === "meetLabel"
               ? t("grp.meetRule")
-              : (parsed.error.issues[0]?.message ?? t("club.checkForm")),
+              : parsed.error.issues[0]
+                ? issueText(t, parsed.error.issues[0].message)
+                : t("club.checkForm"),
       );
       return;
     }

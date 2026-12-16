@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useT } from "@/components/i18n/LangProvider";
 
 /** Sheet heights as a fraction of the viewport: peek, half, full. */
 export const SHEET_SNAPS = [0.2, 0.5, 0.88] as const;
@@ -22,6 +23,7 @@ const MIN_PX = 72;
  * or tap / use the arrow keys on it to step between heights.
  */
 export function BottomSheet({ label, snap, onSnapChange, hidden = false, children }: Props) {
+  const t = useT();
   const [dragPx, setDragPx] = useState<number | null>(null);
   const drag = useRef<{ startY: number; startPx: number; moved: boolean } | null>(null);
 
@@ -94,7 +96,10 @@ export function BottomSheet({ label, snap, onSnapChange, hidden = false, childre
     >
       <button
         type="button"
-        aria-label={`Resize ${label.toLowerCase()} (${["small", "half", "full"][snap]})`}
+        aria-label={t("ui.sheet.resize", {
+          label: label.toLowerCase(),
+          size: t((["ui.sheet.small", "ui.sheet.half", "ui.sheet.full"] as const)[snap]),
+        })}
         className="flex h-11 shrink-0 touch-none items-center justify-center"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}

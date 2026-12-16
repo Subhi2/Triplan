@@ -1,3 +1,6 @@
+"use client";
+
+import { useT } from "@/components/i18n/LangProvider";
 import { MAP_COLORS } from "./mapColors";
 /**
  * "You are here": a teal dot with a white ring, and a soft wedge pointing the way the rider is
@@ -5,8 +8,9 @@ import { MAP_COLORS } from "./mapColors";
  * motion.
  */
 export function MeDot({ headingDeg }: { headingDeg: number | null }) {
+  const t = useT();
   return (
-    <div className="pointer-events-none relative h-12 w-12" title="You are here">
+    <div className="pointer-events-none relative h-12 w-12" title={t("ui.youAreHere")}>
       {headingDeg !== null && (
         <svg
           viewBox="0 0 48 48"
@@ -24,7 +28,7 @@ export function MeDot({ headingDeg }: { headingDeg: number | null }) {
       )}
       <span className="bg-brand/20 absolute inset-2.5 rounded-full" />
       <span className="bg-brand absolute inset-[17px] rounded-full border-[3px] border-white shadow" />
-      <span className="sr-only">You are here</span>
+      <span className="sr-only">{t("ui.youAreHere")}</span>
     </div>
   );
 }

@@ -146,11 +146,12 @@ export function createGooglePlacesProvider(apiKey: string): GooglePlacesProvider
       return id && PLACE_ID.test(id) ? id : null;
     },
 
-    async details(placeId, gaps) {
+    async details(placeId, gaps, lang = "en") {
       if (!PLACE_ID.test(placeId)) throw new Error(`Not a Google place id: ${placeId}`);
       const fields = [...new Set(gaps.flatMap((g) => FIELDS[g]))];
       if (fields.length === 0) throw new Error("No gap to fill");
-      const url = `${API}/places/${placeId}?languageCode=en&regionCode=in`;
+      // Reviews and their dates in the rider's language where Google has it (G12).
+      const url = `${API}/places/${placeId}?languageCode=${lang}&regionCode=in`;
       const { status, data } = await fetchJson("google", url, detailsSchema, {
         headers: headers(fields),
       });

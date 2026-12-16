@@ -2,6 +2,7 @@
 
 import { useT } from "@/components/i18n/LangProvider";
 import { useRef, useState } from "react";
+import { issueText } from "@/lib/errorText";
 import { readRideFile } from "@/lib/rideFile";
 import type { RouteOption } from "@/lib/trip";
 import { SHELF_TILE } from "./shelfTile";
@@ -43,6 +44,11 @@ export async function uploadRideFile(
   }
 }
 
+/** A failed upload's message in the reader's language: the file's own checks are in English. */
+export function rideFileError(t: ReturnType<typeof useT>, error: string): string {
+  return error === "Could not open the ride." ? t("file.failed") : issueText(t, error);
+}
+
 export function OpenRideFile({ onOpened, variant = "link" }: Props) {
   const t = useT();
   const input = useRef<HTMLInputElement>(null);
@@ -54,7 +60,7 @@ export function OpenRideFile({ onOpened, variant = "link" }: Props) {
     if ("error" in result) {
       setState({
         status: "error",
-        message: result.error === "Could not open the ride." ? t("file.failed") : result.error,
+        message: rideFileError(t, result.error),
       });
       return;
     }

@@ -4,6 +4,7 @@ import { useLang, useT } from "@/components/i18n/LangProvider";
 import { useEffect, useState } from "react";
 import type { LngLat } from "@/lib/geo";
 import type { PackingItem } from "@/lib/packing";
+import { carryWords } from "@/lib/placeWords";
 import { tripToken } from "@/lib/tripTokens";
 
 interface Props {
@@ -90,7 +91,7 @@ export function PackingList({ placeIds, month, destination, saved }: Props) {
         <div aria-hidden className="shimmer my-2 h-10 rounded-xl" />
       ) : (
         <>
-          <ul className="flex flex-col py-1" aria-label="Packing list">
+          <ul className="flex flex-col py-1" aria-label={t("ui.packingList")}>
             {items.map((item) => (
               <li key={item.slug}>
                 <label className="flex min-h-11 items-start gap-2 py-1 text-sm md:min-h-8">
@@ -102,7 +103,7 @@ export function PackingList({ placeIds, month, destination, saved }: Props) {
                   />
                   <span>
                     <span className={ticked.has(item.slug) ? "line-through opacity-70" : ""}>
-                      {item.name}
+                      {carryWords(t, item.slug, item.name)}
                     </span>
                     {item.for.length > 0 && (
                       <span className="block text-xs text-stone-600 dark:text-stone-400">

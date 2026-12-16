@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useT } from "@/components/i18n/LangProvider";
+import { issueText } from "@/lib/errorText";
 import {
   PLACE_FLAG_KINDS,
   placeFlagInputSchema,
@@ -47,7 +48,9 @@ export function PlaceFlagForm({ slug, placeName }: { slug: string; placeName: st
         throw new FormProblem(
           issue?.path[0] === "note" && kind === "other"
             ? t("pd.flag.sayWhat")
-            : (issue?.message ?? t("pd.flag.check")),
+            : issue
+              ? issueText(t, issue.message)
+              : t("pd.flag.check"),
         );
       }
       const proof = await (pow.current ?? solveProofOfWork());

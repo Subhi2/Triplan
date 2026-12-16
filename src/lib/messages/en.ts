@@ -2,6 +2,8 @@ import { en as placeEn } from "./pages/place/en";
 import { en as ridesEn } from "./pages/rides/en";
 import { en as communityEn } from "./pages/community/en";
 import { en as infoEn } from "./pages/info/en";
+import { en as uiEn } from "./pages/ui/en";
+import { en as errorsEn } from "./pages/errors/en";
 
 // The app's own words in English: the source for every other language (src/lib/i18n.ts).
 export const en = {
@@ -591,6 +593,8 @@ export const en = {
   ...ridesEn,
   ...communityEn,
   ...infoEn,
+  ...uiEn,
+  ...errorsEn,
 } as const;
 
 export type Messages = { [K in keyof typeof en]: string };

@@ -59,6 +59,8 @@ export function RideCarousel({
     el.scrollTo({ left: next * el.clientWidth, behavior: "smooth" });
   };
   const current = photos[Math.min(index, photos.length - 1)]!;
+  const sourceName =
+    current.source === "user" ? t("pd.riderPhoto") : mediaSourceName(current.source);
   // Arrows show on hover with a mouse; always where the strip cannot be swiped.
   const arrow = `absolute top-1/2 z-10 ${swipe ? "hidden group-hover/carousel:flex" : "flex"} h-11 w-11 md:h-9 md:w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-lg text-white hover:bg-black/70 focus-visible:flex`;
 
@@ -145,15 +147,17 @@ export function RideCarousel({
           className={`bg-brand-tint/95 pointer-events-none ${sketch} dark:bg-teal-950/95`}
         />
       </div>
-      <p className="line-clamp-2 text-xs text-stone-600 dark:text-stone-400" aria-live="polite">
+      {/* Two lines kept so cards line up, never clipped: a long place name or a language with
+          taller script wraps the credit to a third line, and the credit must show whole. */}
+      <p className="min-h-[2lh] text-xs text-stone-600 dark:text-stone-400" aria-live="polite">
         {current.placeName} · {t("rides.photo")} {current.author ?? t("rides.unknownAuthor")} ·{" "}
         {current.license} ·{" "}
         {linkCredit && current.pageUrl ? (
           <a href={current.pageUrl} rel="noopener noreferrer" className="underline">
-            {mediaSourceName(current.source)}
+            {sourceName}
           </a>
         ) : (
-          mediaSourceName(current.source)
+          sourceName
         )}
       </p>
     </div>

@@ -3,6 +3,8 @@ import { kn as placeKn } from "./pages/place/kn";
 import { kn as ridesKn } from "./pages/rides/kn";
 import { kn as communityKn } from "./pages/community/kn";
 import { kn as infoKn } from "./pages/info/kn";
+import { kn as uiKn } from "./pages/ui/kn";
+import { kn as errorsKn } from "./pages/errors/kn";
 
 /** Kannada: a first draft written by AI, not yet checked by a native speaker (G12). */
 export const kn: Partial<Messages> = {
@@ -594,4 +596,6 @@ export const kn: Partial<Messages> = {
   ...ridesKn,
   ...communityKn,
   ...infoKn,
+  ...uiKn,
+  ...errorsKn,
 };

@@ -3,6 +3,7 @@ import { routeTimeline } from "@/lib/multiDay";
 import { routeRulesRequestSchema, type RouteRulesResponse } from "@/lib/roadRules";
 import { rulesAlongRoute } from "@/server/services/roadRuleService";
 import { getRouteResult } from "@/server/services/routeService";
+import { errorText } from "@/server/errorText";
 
 /**
  * POST { routeId | geometry } -> RouteRulesResponse
@@ -15,7 +16,7 @@ export async function POST(request: Request) {
   const parsed = routeRulesRequestSchema.safeParse(body);
   if (!parsed.success) {
     return Response.json(
-      { error: "Invalid request", issues: z.flattenError(parsed.error) },
+      { error: await errorText("e.invalidRequest"), issues: z.flattenError(parsed.error) },
       { status: 400 },
     );
   }
@@ -25,7 +26,10 @@ export async function POST(request: Request) {
     const result = routeId ? await getRouteResult(routeId) : null;
     const line = geometry ?? result?.geometry ?? null;
     if (!line) {
-      return Response.json({ error: "Route not found", code: "ROUTE_NOT_FOUND" }, { status: 404 });
+      return Response.json(
+        { error: await errorText("e.routeNotFound"), code: "ROUTE_NOT_FOUND" },
+        { status: 404 },
+      );
     }
     const response: RouteRulesResponse = {
       rules: await rulesAlongRoute(line),
@@ -37,6 +41,6 @@ export async function POST(request: Request) {
     return Response.json(response, { headers: { "Cache-Control": "private, max-age=3600" } });
   } catch (err) {
     console.error("POST /api/route/rules failed", err);
-    return Response.json({ error: "Could not load the road rules" }, { status: 502 });
+    return Response.json({ error: await errorText("e.rulesFailed") }, { status: 502 });
   }
 }

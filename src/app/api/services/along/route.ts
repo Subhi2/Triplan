@@ -11,6 +11,7 @@ import {
 } from "@/lib/safety";
 import { getRouteGeometry } from "@/server/services/routeService";
 import { servicesAlong } from "@/server/services/servicePointService";
+import { errorText } from "@/server/errorText";
 
 /**
  * POST { routeId | geometry } -> SafetySummary
@@ -23,7 +24,7 @@ export async function POST(request: Request) {
   const parsed = safetyRequestSchema.safeParse(await request.json().catch(() => undefined));
   if (!parsed.success) {
     return Response.json(
-      { error: "Invalid request", issues: z.flattenError(parsed.error) },
+      { error: await errorText("e.invalidRequest"), issues: z.flattenError(parsed.error) },
       { status: 400 },
     );
   }
@@ -31,7 +32,10 @@ export async function POST(request: Request) {
   try {
     const line = geometry ?? (routeId ? await getRouteGeometry(routeId) : null);
     if (!line) {
-      return Response.json({ error: "Route not found", code: "ROUTE_NOT_FOUND" }, { status: 404 });
+      return Response.json(
+        { error: await errorText("e.routeNotFound"), code: "ROUTE_NOT_FOUND" },
+        { status: 404 },
+      );
     }
     const coords = line.coordinates as LngLat[];
     let lengthM = 0;
@@ -59,6 +63,6 @@ export async function POST(request: Request) {
     return Response.json(summariseSafety(points, lengthM / 1000, tolls));
   } catch (err) {
     console.error("POST /api/services/along failed", err);
-    return Response.json({ error: "Could not load safety stops" }, { status: 500 });
+    return Response.json({ error: await errorText("e.safetyFailed") }, { status: 500 });
   }
 }

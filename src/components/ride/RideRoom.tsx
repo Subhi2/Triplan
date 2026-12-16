@@ -360,8 +360,8 @@ export function RideRoom({ room, routeId, title, follow }: Props) {
         <section aria-label={t("room.inviteLabel")} className="flex flex-col gap-1">
           <p className="text-sm font-bold">{t("room.invite")}</p>
           <ShareButtons
-            title="Ride together"
-            text={title ? `Ride together: ${title}` : "Ride together"}
+            title={t("room.title")}
+            text={title ? t("ui.room.shareText", { title }) : t("room.title")}
             path={groupPath}
             linkClassName="text-brand-dark inline-flex min-h-11 items-center text-sm font-bold hover:underline md:min-h-0 dark:text-teal-300"
           />

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/components/i18n/LangProvider";
 import { MAX_VIA_STOPS } from "@/lib/trip";
 
 /** Where a place stands in the trip: not in it, a via stop, the start or destination. */
@@ -39,6 +40,7 @@ function Check() {
 
 /** "Add to trip" on a place: adds it as a via stop in route order, or removes it again. */
 export function AddToTrip({ status, onAdd, onRemove }: Props) {
+  const t = useT();
   switch (status.kind) {
     case "add":
     case "full":
@@ -62,11 +64,11 @@ export function AddToTrip({ status, onAdd, onRemove }: Props) {
             >
               <path d="M12 5v14M5 12h14" />
             </svg>
-            Add to trip
+            {t("ui.trip.add")}
           </button>
           {status.kind === "full" && (
             <span className="text-xs text-stone-600 dark:text-stone-400">
-              A trip can have up to {MAX_VIA_STOPS} stops.
+              {t("ui.trip.full", { n: MAX_VIA_STOPS })}
             </span>
           )}
         </>
@@ -78,14 +80,14 @@ export function AddToTrip({ status, onAdd, onRemove }: Props) {
             role="status"
             className="animate-rise text-brand-dark inline-flex items-center gap-1 text-sm font-bold dark:text-teal-300"
           >
-            <Check /> In your trip (stop {status.stopNumber})
+            <Check /> {t("ui.trip.inTrip", { n: status.stopNumber })}
           </span>
           <button
             type="button"
             onClick={onRemove}
             className={`${button} border border-stone-300 hover:border-stone-500 dark:border-stone-700`}
           >
-            Remove from trip
+            {t("ui.trip.remove")}
           </button>
         </>
       );
@@ -93,7 +95,7 @@ export function AddToTrip({ status, onAdd, onRemove }: Props) {
     case "end":
       return (
         <span className="text-brand-dark inline-flex items-center gap-1 text-sm font-bold dark:text-teal-300">
-          <Check /> Your trip&apos;s {status.kind === "start" ? "start" : "destination"}
+          <Check /> {t(status.kind === "start" ? "ui.trip.isStart" : "ui.trip.isEnd")}
         </span>
       );
   }

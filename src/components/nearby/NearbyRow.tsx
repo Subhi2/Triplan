@@ -3,7 +3,7 @@
 import { useLang, useT } from "@/components/i18n/LangProvider";
 import { bestTimeWords, categoryWords } from "@/lib/placeWords";
 import { categoryStyle } from "@/lib/categories";
-import { shortCredit } from "@/lib/media";
+import { shortCreditWords } from "@/lib/rideWords";
 import { formatDuration, formatKm } from "@/lib/format";
 import { googleEnabled } from "@/lib/google";
 import { placeGoogleMapsHref } from "@/lib/googleMaps";
@@ -122,7 +122,7 @@ export function NearbyRow(props: Props) {
                   <span aria-hidden className="text-marigold">
                     ★{" "}
                   </span>
-                  <span className="sr-only">Rated </span>
+                  <span className="sr-only">{t("place.rated")} </span>
                   {place.rating.toFixed(1)} ({place.ratingCount}) ·{" "}
                 </>
               )}
@@ -131,7 +131,7 @@ export function NearbyRow(props: Props) {
             {place.thumbUrl && place.thumbCredit && (
               // Every photo shown carries its credit (CLAUDE.md), here beside its thumbnail.
               <span className="truncate text-[11px] text-stone-600 dark:text-stone-400">
-                {shortCredit(place.thumbCredit)}
+                {shortCreditWords(t, place.thumbCredit)}
               </span>
             )}
           </span>
@@ -154,7 +154,7 @@ export function NearbyRow(props: Props) {
         href={placeGoogleMapsHref(place, googleEnabled)}
         target="_blank"
         rel="noopener noreferrer nofollow"
-        aria-label={`Open ${place.name} in Google Maps`}
+        aria-label={t("ui.place.openInMaps", { name: place.name })}
         title={t("bar.openInMaps")}
         onClick={() => trackEvent("google_maps")}
         className="flex h-11 w-11 shrink-0 items-center justify-center self-center"

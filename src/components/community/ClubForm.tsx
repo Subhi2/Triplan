@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/components/i18n/LangProvider";
+import { issueText } from "@/lib/errorText";
 import type { PowPayload } from "@/components/posts/postClient";
 import type { LngLat } from "@/lib/geo";
 import {
@@ -93,7 +94,9 @@ export function ClubForm({
           ? t("club.nameRule")
           : issue?.path[0] === "homeLabel"
             ? t("club.homeRule")
-            : (issue?.message ?? t("club.checkForm")),
+            : issue
+              ? issueText(t, issue.message)
+              : t("club.checkForm"),
       );
       return;
     }

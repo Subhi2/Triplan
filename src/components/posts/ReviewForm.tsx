@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useLang, useT } from "@/components/i18n/LangProvider";
+import { issueText } from "@/lib/errorText";
 import { monthShort, vehicleWord } from "@/components/place/placeText";
 import { REVIEW_BODY_MAX, REVIEW_VEHICLES, reviewInputSchema } from "@/lib/riderPosts";
 import {
@@ -79,7 +80,9 @@ export function ReviewForm({ slug, placeName }: { slug: string; placeName: strin
               ? t("pd.rev.needName")
               : path === "visitedMonth"
                 ? t("pd.rev.needMonth")
-                : (issue?.message ?? t("pd.rev.check")),
+                : issue
+                  ? issueText(t, issue.message)
+                  : t("pd.rev.check"),
       });
       return;
     }

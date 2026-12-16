@@ -2,13 +2,14 @@ import { z } from "zod";
 import { createTripSchema, tripIdsSchema } from "@/lib/savedTrip";
 import { createTrip, listTrips } from "@/server/services/tripService";
 import { allowWrite } from "@/server/services/writeLimit";
+import { errorText } from "@/server/errorText";
 
 // Saved trips need no sign-in. There is no list of everyone's trips: a device asks for the ids it
 // saved or opened (docs/02, "Saved trips").
 
-const tooMany = () =>
+const tooMany = async () =>
   Response.json(
-    { error: "Too many trip changes from here. Try again in an hour." },
+    { error: await errorText("e.tooManyTripChanges") },
     { status: 429, headers: { "Retry-After": "3600" } },
   );
 
@@ -16,7 +17,7 @@ const tooMany = () =>
 export async function GET(request: Request) {
   const ids = tripIdsSchema.safeParse(new URL(request.url).searchParams.get("ids") ?? "");
   if (!ids.success) {
-    return Response.json({ error: "Invalid trip ids" }, { status: 400 });
+    return Response.json({ error: await errorText("e.invalidTripIds") }, { status: 400 });
   }
   try {
     return Response.json(
@@ -25,7 +26,7 @@ export async function GET(request: Request) {
     );
   } catch (err) {
     console.error("GET /api/trips failed", err);
-    return Response.json({ error: "Could not load trips" }, { status: 500 });
+    return Response.json({ error: await errorText("e.loadTripsFailed") }, { status: 500 });
   }
 }
 
@@ -38,7 +39,7 @@ export async function POST(request: Request) {
   const parsed = createTripSchema.safeParse(body);
   if (!parsed.success) {
     return Response.json(
-      { error: "Invalid trip", issues: z.flattenError(parsed.error) },
+      { error: await errorText("e.invalidTrip"), issues: z.flattenError(parsed.error) },
       { status: 400 },
     );
   }
@@ -50,6 +51,6 @@ export async function POST(request: Request) {
     });
   } catch (err) {
     console.error("POST /api/trips failed", err);
-    return Response.json({ error: "Could not save the trip" }, { status: 500 });
+    return Response.json({ error: await errorText("e.saveTripFailed") }, { status: 500 });
   }
 }

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { lineStringSchema, ROUTE_ID_PATTERN } from "@/lib/places";
 import { getUploadedRoute, saveUploadedRoute } from "@/server/services/routeService";
 import { allowRequest, REQUEST_LIMITS } from "@/server/services/writeLimit";
+import { errorText } from "@/server/errorText";
 
 const uploadSchema = z.object({
   geometry: lineStringSchema,
@@ -23,14 +24,14 @@ export async function POST(request: Request) {
   const parsed = uploadSchema.safeParse(body);
   if (!parsed.success) {
     return Response.json(
-      { error: "Invalid ride", issues: z.flattenError(parsed.error) },
+      { error: await errorText("e.invalidRide"), issues: z.flattenError(parsed.error) },
       { status: 400 },
     );
   }
   try {
     if (!(await allowRequest(request, REQUEST_LIMITS.upload))) {
       return Response.json(
-        { error: "Too many rides opened from here. Try again in an hour." },
+        { error: await errorText("e.tooManyRides") },
         { status: 429, headers: { "Retry-After": "3600" } },
       );
     }
@@ -38,7 +39,7 @@ export async function POST(request: Request) {
     return Response.json({ route });
   } catch (err) {
     console.error("POST /api/route/upload failed", err);
-    return Response.json({ error: "Could not open the ride" }, { status: 500 });
+    return Response.json({ error: await errorText("e.openRideFailed") }, { status: 500 });
   }
 }
 
@@ -46,16 +47,19 @@ export async function POST(request: Request) {
 export async function GET(request: Request) {
   const id = new URL(request.url).searchParams.get("id") ?? "";
   if (!ROUTE_ID_PATTERN.test(id)) {
-    return Response.json({ error: "Invalid route id" }, { status: 400 });
+    return Response.json({ error: await errorText("e.invalidRouteId") }, { status: 400 });
   }
   try {
     const route = await getUploadedRoute(id);
     if (!route) {
-      return Response.json({ error: "Route not found", code: "ROUTE_NOT_FOUND" }, { status: 404 });
+      return Response.json(
+        { error: await errorText("e.routeNotFound"), code: "ROUTE_NOT_FOUND" },
+        { status: 404 },
+      );
     }
     return Response.json({ route });
   } catch (err) {
     console.error("GET /api/route/upload failed", err);
-    return Response.json({ error: "Could not open the ride" }, { status: 500 });
+    return Response.json({ error: await errorText("e.openRideFailed") }, { status: 500 });
   }
 }

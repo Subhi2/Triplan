@@ -8,6 +8,7 @@ import {
 } from "@/lib/community/roles";
 import { MAX_OWNED_CLUBS, type ClubInput, type ClubMemberAction } from "@/lib/community/schemas";
 import type { ClubMemberRow, ClubPublic, ClubSummary, ClubView } from "@/lib/community/views";
+import { translate, type MessageKey } from "@/lib/i18n";
 import { slugify } from "@/lib/slug";
 import { getDb } from "../db";
 import { hashEditToken, newEditToken } from "./tripService";
@@ -19,12 +20,17 @@ import { hashEditToken, newEditToken } from "./tripService";
 type Db = ReturnType<typeof getDb>;
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
+/**
+ * A refusal the rider reads: its message is the English text of `key` (src/lib/messages/pages/
+ * errors), and the route sends it in the rider's language (communityHttp.ts, `failed`).
+ */
 export class CommunityError extends Error {
   constructor(
-    message: string,
+    readonly key: MessageKey,
     readonly status: 400 | 403 | 404 | 409 | 429,
+    readonly vars: Record<string, string | number> = {},
   ) {
-    super(message);
+    super(translate("en", key, vars));
   }
 }
 
@@ -93,7 +99,7 @@ export async function createClub(riderId: string, input: ClubInput): Promise<Clu
     const [owned] = await tx.execute<{ n: number }>(sql`
       SELECT count(*)::int AS n FROM club_member WHERE rider_id = ${riderId} AND role = 'owner'`);
     if ((owned?.n ?? 0) >= MAX_OWNED_CLUBS) {
-      throw new CommunityError(`You can own up to ${MAX_OWNED_CLUBS} clubs.`, 409);
+      throw new CommunityError("e.club.maxOwned", 409, { n: MAX_OWNED_CLUBS });
     }
     const slug = await freeSlug(tx, input.name);
     const [row] = await tx.execute<{ id: string }>(sql`
@@ -201,17 +207,17 @@ export async function joinClub(
     const [club] = await tx.execute<{ id: string; join_policy: string; invite: string | null }>(
       sql`SELECT id, join_policy, invite_token_hash AS invite FROM club WHERE slug = ${slug}`,
     );
-    if (!club) throw new CommunityError("Club not found", 404);
+    if (!club) throw new CommunityError("e.clubNotFound", 404);
     const [seat] = await tx.execute<{ role: ClubRole; status: ClubStatus }>(sql`
       SELECT role, status FROM club_member WHERE club_id = ${club.id} AND rider_id = ${riderId}`);
-    if (seat?.status === "blocked") throw new CommunityError("You can't join this club.", 403);
+    if (seat?.status === "blocked") throw new CommunityError("e.club.cantJoin", 403);
     if (seat) return seat;
     const invited =
       Boolean(opts.inviteToken) &&
       club.invite !== null &&
       hashEditToken(opts.inviteToken!) === club.invite;
     if (club.join_policy === "invite" && !invited) {
-      throw new CommunityError("This club takes members by invite link only.", 403);
+      throw new CommunityError("e.club.inviteOnly", 403);
     }
     const status: ClubStatus = club.join_policy === "open" || invited ? "active" : "pending";
     await tx.execute(sql`
@@ -225,11 +231,11 @@ export async function joinClub(
 /** A member leaves, or a rider takes back a request. The owner hands the club on first. */
 export async function leaveClub(slug: string, riderId: string): Promise<void> {
   const club = await clubBySlug(slug);
-  if (!club) throw new CommunityError("Club not found", 404);
+  if (!club) throw new CommunityError("e.clubNotFound", 404);
   const seat = await clubSeat(club.id, riderId);
   if (!seat || seat.status === "blocked") return;
   if (seat.role === "owner") {
-    throw new CommunityError("Make someone else the owner before you leave.", 409);
+    throw new CommunityError("e.club.ownerLeave", 409);
   }
   await getDb().execute(sql`
     DELETE FROM club_member WHERE club_id = ${club.id} AND rider_id = ${riderId}`);
@@ -244,21 +250,21 @@ export async function actOnClubMember(
 ): Promise<void> {
   await getDb().transaction(async (tx) => {
     const [club] = await tx.execute<{ id: string }>(sql`SELECT id FROM club WHERE slug = ${slug}`);
-    if (!club) throw new CommunityError("Club not found", 404);
+    if (!club) throw new CommunityError("e.clubNotFound", 404);
     const seats = await tx.execute<{ rider_id: string; role: ClubRole; status: ClubStatus }>(sql`
       SELECT rider_id, role, status FROM club_member
       WHERE club_id = ${club.id} AND rider_id IN (${actorId}, ${targetId})
       FOR UPDATE`);
     const actor = seats.find((s) => s.rider_id === actorId) ?? null;
     const target = seats.find((s) => s.rider_id === targetId);
-    if (!target) throw new CommunityError("Not a member or request of this club", 404);
+    if (!target) throw new CommunityError("e.club.noSuchMember", 404);
     if (!canActOnClubMember(actor, target, actorId === targetId)) {
-      throw new CommunityError("You can't do that in this club.", 403);
+      throw new CommunityError("e.club.cantDo", 403);
     }
     const ownerOnly =
       action === "make_admin" || action === "make_member" || action === "make_owner";
     if (ownerOnly && !canClub(actor, action === "make_owner" ? "transfer" : "set_admins")) {
-      throw new CommunityError("Only the owner can change roles.", 403);
+      throw new CommunityError("e.club.ownerRoles", 403);
     }
     const set = (fields: SQL) =>
       tx.execute(sql`
@@ -266,7 +272,7 @@ export async function actOnClubMember(
         WHERE club_id = ${club.id} AND rider_id = ${targetId}`);
     switch (action) {
       case "approve":
-        if (target.status !== "pending") throw new CommunityError("No request to approve", 409);
+        if (target.status !== "pending") throw new CommunityError("e.noRequestToApprove", 409);
         return set(sql`status = 'active'`);
       case "decline":
       case "remove":
@@ -281,7 +287,7 @@ export async function actOnClubMember(
       case "make_admin":
       case "make_member":
       case "make_owner":
-        if (target.status !== "active") throw new CommunityError("Only members get roles", 409);
+        if (target.status !== "active") throw new CommunityError("e.club.membersRoles", 409);
         if (action === "make_owner") {
           await tx.execute(sql`
             UPDATE club_member SET role = 'admin'
@@ -296,9 +302,9 @@ export async function actOnClubMember(
 /** An owner or admin changes the club's details. */
 export async function updateClub(slug: string, riderId: string, input: ClubInput): Promise<void> {
   const club = await clubBySlug(slug);
-  if (!club) throw new CommunityError("Club not found", 404);
+  if (!club) throw new CommunityError("e.clubNotFound", 404);
   if (!canClub(await clubSeat(club.id, riderId), "edit")) {
-    throw new CommunityError("Only the club's owner and admins can change it.", 403);
+    throw new CommunityError("e.club.adminsChange", 403);
   }
   await getDb().execute(sql`
     UPDATE club SET name = ${input.name}, about = ${input.about}, home_label = ${input.homeLabel},
@@ -310,9 +316,9 @@ export async function updateClub(slug: string, riderId: string, input: ClubInput
 /** A new invite link's token (the old link stops working). Shown this once. */
 export async function resetInvite(slug: string, riderId: string): Promise<string> {
   const club = await clubBySlug(slug);
-  if (!club) throw new CommunityError("Club not found", 404);
+  if (!club) throw new CommunityError("e.clubNotFound", 404);
   if (!canClub(await clubSeat(club.id, riderId), "reset_invite")) {
-    throw new CommunityError("Only the club's owner and admins can make invite links.", 403);
+    throw new CommunityError("e.club.adminsInvite", 403);
   }
   const invite = newEditToken();
   await getDb().execute(
@@ -324,9 +330,9 @@ export async function resetInvite(slug: string, riderId: string): Promise<string
 /** The owner deletes the club, with its rides. */
 export async function deleteClub(slug: string, riderId: string): Promise<void> {
   const club = await clubBySlug(slug);
-  if (!club) throw new CommunityError("Club not found", 404);
+  if (!club) throw new CommunityError("e.clubNotFound", 404);
   if (!canClub(await clubSeat(club.id, riderId), "delete")) {
-    throw new CommunityError("Only the owner can delete the club.", 403);
+    throw new CommunityError("e.club.ownerDelete", 403);
   }
   await getDb().execute(sql`DELETE FROM club WHERE id = ${club.id}`);
 }

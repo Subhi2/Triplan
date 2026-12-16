@@ -4,6 +4,8 @@ import { langCopies, langPath } from "@/lib/langs";
 import { en } from "@/lib/messages/en";
 import * as communityMessages from "@/lib/messages/pages/community/en";
 import * as infoMessages from "@/lib/messages/pages/info/en";
+import * as uiMessages from "@/lib/messages/pages/ui/en";
+import * as errorsMessages from "@/lib/messages/pages/errors/en";
 import * as placeMessages from "@/lib/messages/pages/place/en";
 import * as ridesMessages from "@/lib/messages/pages/rides/en";
 import { config, middleware } from "@/middleware";
@@ -63,6 +65,8 @@ describe("content pages' words", () => {
     rides: [ridesMessages, ["rides."]],
     community: [communityMessages, ["club.", "grp.", "room."]],
     info: [infoMessages, ["about.", "terms.", "contrib.", "trips.", "book.", "err.", "off."]],
+    ui: [uiMessages, ["ui."]],
+    errors: [errorsMessages, ["e."]],
   } as const;
 
   it("keeps each area to its own prefixes, so no key is defined twice", () => {

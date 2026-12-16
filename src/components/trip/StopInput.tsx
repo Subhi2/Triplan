@@ -220,7 +220,7 @@ export function StopInput({
           <ul
             id={listId}
             role="listbox"
-            aria-label={`${label} suggestions`}
+            aria-label={t("ui.search.suggestions", { label })}
             className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
           >
             {results.map((r, i) => (
@@ -258,10 +258,16 @@ export function StopInput({
             ) : mode === "suggest" ? (
               <>
                 <p>{t("search.notListed")}</p>
-                {fromPhoton && <p>Suggestions by Photon · © OpenStreetMap contributors</p>}
+                {fromPhoton && (
+                  <p>
+                    {t("ui.search.byPhoton", { name: "Photon" })} · © OpenStreetMap contributors
+                  </p>
+                )}
               </>
             ) : (
-              <p>Search by Nominatim · © OpenStreetMap contributors</p>
+              <p>
+                {t("ui.search.byNominatim", { name: "Nominatim" })} · © OpenStreetMap contributors
+              </p>
             )}
           </div>
         </div>

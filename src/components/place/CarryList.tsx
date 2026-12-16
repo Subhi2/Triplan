@@ -1,5 +1,6 @@
 import { translate, type Lang } from "@/lib/i18n";
 import { carryBySeason, type CarryEntry } from "@/lib/placeDetail";
+import { carryWords } from "@/lib/placeWords";
 import { NotKnown } from "./NotKnown";
 import { monthRanges } from "./placeText";
 
@@ -32,7 +33,7 @@ export function CarryList({ carry, month, lang = "en" }: Props) {
                   : "border border-stone-200 bg-(--surface) text-stone-600 dark:border-stone-700 dark:text-stone-400"
             }`}
           >
-            {c.name}
+            {carryWords((key, vars) => translate(lang, key, vars), c.slug, c.name)}
             {seasonal && (
               <span className={c.inSeason ? "font-normal" : undefined}>
                 {" "}

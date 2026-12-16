@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { nearestTown } from "@/server/services/corridorService";
+import { errorText } from "@/server/errorText";
 
 // A position is personal: never cached by browsers or CDNs, never logged.
 const NO_STORE = { "Cache-Control": "private, no-store" };
@@ -20,7 +21,10 @@ export async function GET(request: Request) {
     Object.fromEntries(new URL(request.url).searchParams.entries()),
   );
   if (!parsed.success) {
-    return Response.json({ error: "Invalid request" }, { status: 400, headers: NO_STORE });
+    return Response.json(
+      { error: await errorText("e.invalidRequest") },
+      { status: 400, headers: NO_STORE },
+    );
   }
   try {
     const town = await nearestTown([parsed.data.lng, parsed.data.lat]);

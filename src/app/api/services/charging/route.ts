@@ -3,6 +3,7 @@ import { safetyRequestSchema } from "@/lib/safety";
 import { FUEL_CORRIDOR_KM, type FuelStation } from "@/lib/rideCheck";
 import { getRouteGeometry } from "@/server/services/routeService";
 import { servicesAlong } from "@/server/services/servicePointService";
+import { errorText } from "@/server/errorText";
 
 /**
  * POST { routeId | geometry } -> { points: FuelStation[] }
@@ -14,7 +15,7 @@ export async function POST(request: Request) {
   const parsed = safetyRequestSchema.safeParse(await request.json().catch(() => undefined));
   if (!parsed.success) {
     return Response.json(
-      { error: "Invalid request", issues: z.flattenError(parsed.error) },
+      { error: await errorText("e.invalidRequest"), issues: z.flattenError(parsed.error) },
       { status: 400 },
     );
   }
@@ -22,7 +23,10 @@ export async function POST(request: Request) {
   try {
     const line = geometry ?? (routeId ? await getRouteGeometry(routeId) : null);
     if (!line) {
-      return Response.json({ error: "Route not found", code: "ROUTE_NOT_FOUND" }, { status: 404 });
+      return Response.json(
+        { error: await errorText("e.routeNotFound"), code: "ROUTE_NOT_FOUND" },
+        { status: 404 },
+      );
     }
     const rows = await servicesAlong(line, FUEL_CORRIDOR_KM * 1000, ["charging"]);
     const points: FuelStation[] = rows.map((r) => ({
@@ -32,6 +36,6 @@ export async function POST(request: Request) {
     return Response.json({ points });
   } catch (err) {
     console.error("POST /api/services/charging failed", err);
-    return Response.json({ error: "Could not load charging points" }, { status: 500 });
+    return Response.json({ error: await errorText("e.chargingFailed") }, { status: 500 });
   }
 }

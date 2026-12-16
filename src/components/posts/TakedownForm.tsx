@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/components/i18n/LangProvider";
+import { issueText } from "@/lib/errorText";
 import type { MessageKey } from "@/lib/i18n";
 import {
   CONTENT_NOTE_MAX,
@@ -59,7 +60,8 @@ export function TakedownForm({ open: postsOpen }: { open: boolean }) {
       if (!path) throw new FormProblem(t("terms.fPaste"));
       const parsed = contentReportInputSchema.safeParse({ path, kind, note, contact });
       if (!parsed.success) {
-        throw new FormProblem(parsed.error.issues[0]?.message ?? t("terms.fCheck"));
+        const issue = parsed.error.issues[0];
+        throw new FormProblem(issue ? issueText(t, issue.message) : t("terms.fCheck"));
       }
       const proof = await (pow.current ?? solveProofOfWork());
       pow.current = null;

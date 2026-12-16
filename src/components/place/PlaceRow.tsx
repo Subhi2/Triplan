@@ -5,7 +5,7 @@ import { bestTimeWords, categoryWords, detourWords } from "@/lib/placeWords";
 import { categoryStyle } from "@/lib/categories";
 import { isInSeason } from "@/lib/months";
 import type { ListTurn } from "@/lib/listTurn";
-import { shortCredit } from "@/lib/media";
+import { shortCreditWords } from "@/lib/rideWords";
 import { detourLabel, ON_ROUTE_MAX_KM, type PlaceAlong } from "@/lib/places";
 
 interface Props {
@@ -130,7 +130,7 @@ export function PlaceRow(props: Props) {
             {place.thumbUrl && place.thumbCredit && (
               // Every photo shown carries its credit (CLAUDE.md), here beside its thumbnail.
               <span className="truncate text-[11px] text-stone-600 dark:text-stone-400">
-                {shortCredit(place.thumbCredit)}
+                {shortCreditWords(t, place.thumbCredit)}
               </span>
             )}
           </span>
@@ -151,7 +151,7 @@ export function PlaceRow(props: Props) {
       <label className="flex w-11 shrink-0 cursor-pointer items-center justify-center self-center">
         <input
           type="checkbox"
-          aria-label={`Tick ${place.name} for Google Maps`}
+          aria-label={t("ui.place.tick", { name: place.name })}
           title={t("place.tickGoogle")}
           checked={props.picked}
           onChange={(e) => props.onPickedChange(e.target.checked)}

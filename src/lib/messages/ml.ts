@@ -3,6 +3,8 @@ import { ml as placeMl } from "./pages/place/ml";
 import { ml as ridesMl } from "./pages/rides/ml";
 import { ml as communityMl } from "./pages/community/ml";
 import { ml as infoMl } from "./pages/info/ml";
+import { ml as uiMl } from "./pages/ui/ml";
+import { ml as errorsMl } from "./pages/errors/ml";
 
 /** Malayalam: a first draft written by AI, not yet checked by a native speaker (G12). */
 export const ml: Partial<Messages> = {
@@ -599,4 +601,6 @@ export const ml: Partial<Messages> = {
   ...ridesMl,
   ...communityMl,
   ...infoMl,
+  ...uiMl,
+  ...errorsMl,
 };

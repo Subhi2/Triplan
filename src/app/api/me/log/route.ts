@@ -3,6 +3,7 @@ import { logEntrySchema } from "@/lib/rideLog";
 import { failed, invalid, json, readJson, requireRider } from "@/server/services/communityHttp";
 import { addToLog, logOf, removeFromLog } from "@/server/services/rideLogService";
 import { allowWrite } from "@/server/services/writeLimit";
+import { errorText } from "@/server/errorText";
 
 const deleteSchema = z.object({ id: z.uuid() });
 
@@ -23,7 +24,8 @@ export async function POST(request: Request) {
   if (me instanceof Response) return me;
   const parsed = logEntrySchema.safeParse(await readJson(request));
   if (!parsed.success) return invalid(parsed.error);
-  if (!(await allowWrite(request))) return json({ error: "Too many changes from here" }, 429);
+  if (!(await allowWrite(request)))
+    return json({ error: await errorText("e.tooManyChanges") }, 429);
   try {
     await addToLog(me.id, parsed.data);
     return json({ logged: true }, 201);
@@ -38,7 +40,8 @@ export async function DELETE(request: Request) {
   if (me instanceof Response) return me;
   const parsed = deleteSchema.safeParse(await readJson(request));
   if (!parsed.success) return invalid(parsed.error);
-  if (!(await allowWrite(request))) return json({ error: "Too many changes from here" }, 429);
+  if (!(await allowWrite(request)))
+    return json({ error: await errorText("e.tooManyChanges") }, 429);
   try {
     return json({ removed: await removeFromLog(me.id, parsed.data.id) });
   } catch (err) {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useT } from "@/components/i18n/LangProvider";
 import { climbAt, elevationAt, type ElevationProfile } from "@/lib/elevation";
 import { formatMetres } from "@/lib/format";
 
@@ -47,6 +48,7 @@ function useWidth<T extends HTMLElement>(): [React.RefObject<T | null>, number] 
  * follows the pointer (or the arrow keys) and reports its km to move a marker on the map.
  */
 export function ElevationChart({ profile, ghats, cursorKm, onCursorChange, markKm }: Props) {
+  const t = useT();
   const [box, width] = useWidth<HTMLDivElement>();
   const clipId = useId().replace(/:/g, "");
   const pts = profile.points;
@@ -101,7 +103,7 @@ export function ElevationChart({ profile, ghats, cursorKm, onCursorChange, markK
   const cursorClimb = cursorKm === null ? null : climbAt(profile, cursorKm);
   const valueText =
     cursorKm === null || cursorM === null
-      ? `Highest ${formatMetres(hi.m)} at km ${hi.km}`
+      ? t("ui.elev.highest", { m: formatMetres(hi.m), km: hi.km })
       : `km ${cursorKm.toFixed(1)}, ${formatMetres(cursorM)}`;
 
   return (
@@ -109,7 +111,7 @@ export function ElevationChart({ profile, ghats, cursorKm, onCursorChange, markK
       ref={box}
       role="slider"
       tabIndex={0}
-      aria-label="Height along the route"
+      aria-label={t("ui.elev.label")}
       aria-valuemin={0}
       aria-valuemax={Math.round(totalKm)}
       aria-valuenow={Math.round(cursorKm ?? 0)}
@@ -260,7 +262,8 @@ export function ElevationChart({ profile, ghats, cursorKm, onCursorChange, markK
           <span className="tabular font-mono font-semibold">{formatMetres(cursorM)}</span>
           <span className="text-stone-600 dark:text-stone-400">
             km <span className="tabular font-mono">{cursorKm.toFixed(1)}</span>
-            {cursorClimb && ` · ${cursorClimb.gradePct}% ${cursorClimb.dir}`}
+            {cursorClimb &&
+              ` · ${cursorClimb.gradePct}% ${t(cursorClimb.dir === "up" ? "ui.elev.up" : "ui.elev.down")}`}
           </span>
         </div>
       )}

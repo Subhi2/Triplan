@@ -5,6 +5,7 @@ import { failed, invalid, json, readJson, requireRider } from "@/server/services
 import { actOnRideMember } from "@/server/services/groupRideService";
 import { notifyLater, notifyRiders, rideAudience } from "@/server/services/pushService";
 import { allowWrite } from "@/server/services/writeLimit";
+import { errorText } from "@/server/errorText";
 
 type Ctx = { params: Promise<{ id: string; riderId: string }> };
 
@@ -16,11 +17,12 @@ export async function POST(request: Request, { params }: Ctx) {
   if (!parsed.success) return invalid(parsed.error);
   const { id, riderId } = await params;
   if (!z.uuid().safeParse(id).success || !z.uuid().safeParse(riderId).success) {
-    return json({ error: "Not on this ride" }, 404);
+    return json({ error: await errorText("e.notOnRide") }, 404);
   }
   const me = await requireRider();
   if (me instanceof Response) return me;
-  if (!(await allowWrite(request))) return json({ error: "Too many changes from here" }, 429);
+  if (!(await allowWrite(request)))
+    return json({ error: await errorText("e.tooManyChanges") }, 429);
   try {
     await actOnRideMember(id, me.id, riderId, parsed.data.action);
     const action = parsed.data.action;

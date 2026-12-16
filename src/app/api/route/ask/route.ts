@@ -1,11 +1,15 @@
 import { z } from "zod";
 import { ROUTE_ID_PATTERN } from "@/lib/places";
 import { ProviderError } from "@/server/providers/http";
+import { translate } from "@/lib/i18n";
+import { riderLang } from "@/server/errorText";
 import { getRouteAskProvider } from "@/server/providers/llm";
+import { NOT_IN_DATA } from "@/server/providers/llm/askRoute";
 import { checkAnswer, routeContext, routeFacts } from "@/server/services/askRouteService";
 import { getRouteResult } from "@/server/services/routeService";
 import { takeDailyBudget } from "@/server/services/usage";
 import { allowRequest } from "@/server/services/writeLimit";
+import { errorText } from "@/server/errorText";
 
 export const maxDuration = 40;
 
@@ -27,37 +31,46 @@ const noStore = { "Cache-Control": "no-store" };
  */
 export async function POST(request: Request) {
   const provider = getRouteAskProvider();
-  if (!provider) return Response.json({ error: "Not switched on" }, { status: 404 });
+  if (!provider)
+    return Response.json({ error: await errorText("e.notSwitchedOn") }, { status: 404 });
   const parsed = bodySchema.safeParse(await request.json().catch(() => undefined));
   if (!parsed.success) {
-    return Response.json({ error: "Ask a short question (3 to 300 characters)" }, { status: 400 });
+    return Response.json({ error: await errorText("e.ask.short") }, { status: 400 });
   }
   if (!(await allowRequest(request, { scope: "ai", limit: AI_PER_VISITOR_HOUR, windowS: 3600 }))) {
     return Response.json(
-      { error: "That's a lot of questions for one hour. Come back soon." },
+      { error: await errorText("e.ask.tooMany") },
       { status: 429, headers: noStore },
     );
   }
   const route = await getRouteResult(parsed.data.routeId).catch(() => null);
   if (!route) {
     return Response.json(
-      { error: "This route is no longer kept. Plan it again.", code: "ROUTE_NOT_FOUND" },
+      { error: await errorText("e.routeGone"), code: "ROUTE_NOT_FOUND" },
       { status: 404 },
     );
   }
   if (!(await takeDailyBudget("ai_ask", AI_PER_DAY))) {
     return Response.json(
-      { error: "Questions are resting for today." },
+      { error: await errorText("e.ask.resting") },
       { status: 503, headers: noStore },
     );
   }
   try {
     const facts = await routeFacts(route.geometry, route.distanceM, route.durationS);
-    const answer = await provider.answer(routeContext(facts), parsed.data.question);
+    // Answered in the rider's language (G12); place names stay as the data has them.
+    const lang = await riderLang();
+    const answer = await provider.answer(routeContext(facts), parsed.data.question, lang);
     if (!answer) {
-      return Response.json({ error: "No answer for that one." }, { status: 422, headers: noStore });
+      return Response.json(
+        { error: await errorText("e.ask.noAnswer") },
+        { status: 422, headers: noStore },
+      );
     }
-    return Response.json(checkAnswer(answer, facts), { headers: noStore });
+    const checked = checkAnswer(answer, facts);
+    // The fixed "does not say" reply is English for the check; the rider reads it in theirs.
+    if (checked.answer === NOT_IN_DATA) checked.answer = translate(lang, "ui.askNotInData");
+    return Response.json(checked, { headers: noStore });
   } catch (err) {
     // The message only: never the question.
     console.error(
@@ -65,7 +78,7 @@ export async function POST(request: Request) {
       err instanceof ProviderError ? err.message : "error",
     );
     return Response.json(
-      { error: "Could not answer just now." },
+      { error: await errorText("e.ask.failed") },
       { status: 502, headers: noStore },
     );
   }

@@ -7,7 +7,7 @@ import { RouteSketch } from "@/components/ride/RouteSketch";
 import { formatDuration, formatKm } from "@/lib/format";
 import type { LngLat } from "@/lib/geo";
 import { translate, type MessageKey } from "@/lib/i18n";
-import { categoryWords } from "@/lib/placeWords";
+import { carryWords, categoryWords } from "@/lib/placeWords";
 import {
   DEFAULT_EV_RANGE_KM,
   DEFAULT_RANGE_KM,
@@ -260,7 +260,7 @@ export default async function RoadBookPage({ searchParams }: { searchParams: Sea
                   <span aria-hidden className="font-mono">
                     ☐
                   </span>
-                  {i.name}
+                  {carryWords(t, i.slug, i.name)}
                 </li>
               ))}
             </ul>

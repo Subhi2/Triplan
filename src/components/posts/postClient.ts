@@ -2,6 +2,7 @@
 
 import { solveChallenge, type Challenge, type Solution } from "altcha-lib";
 import { deriveKey } from "altcha-lib/algorithms/web/pbkdf2";
+import { browserError } from "@/lib/errorText";
 
 // The browser's side of riders' posts (docs/02, "Reviews, photos and road reports"): this device's
 // key, the proof of work solved in the background, and the places it has reviewed. localStorage
@@ -88,7 +89,7 @@ export class PostsClosed extends Error {}
  */
 export async function solveProofOfWork(signal?: AbortSignal): Promise<PowPayload> {
   const res = await fetch("/api/pow", { cache: "no-store", signal });
-  if (res.status === 503) throw new PostsClosed("Posting is not open yet");
+  if (res.status === 503) throw new PostsClosed(browserError("e.postingClosed"));
   if (!res.ok) {
     const data = (await res.json().catch(() => ({}))) as { error?: string };
     throw new Error(data.error ?? `HTTP ${res.status}`);
@@ -97,12 +98,12 @@ export async function solveProofOfWork(signal?: AbortSignal): Promise<PowPayload
   const controller = new AbortController();
   signal?.addEventListener("abort", () => controller.abort());
   const solution = await solveChallenge({ challenge, deriveKey, controller });
-  if (!solution) throw new Error("The anti-spam check did not finish");
+  if (!solution) throw new Error(browserError("e.powUnfinished"));
   return { challenge, solution };
 }
 
 /** The error message of a failed post. */
 export async function postError(res: Response): Promise<string> {
   const data = (await res.json().catch(() => ({}))) as { error?: string };
-  return data.error ?? `Could not send (HTTP ${res.status})`;
+  return data.error ?? browserError("e.sendHttp", { status: res.status });
 }

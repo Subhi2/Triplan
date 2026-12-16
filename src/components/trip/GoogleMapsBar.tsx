@@ -70,7 +70,7 @@ export function GoogleMapsBar({
         )}
         {tooMany && (
           <span className="block text-amber-800 dark:text-amber-400">
-            Google Maps takes up to {MAX_GOOGLE_WAYPOINTS} stops; this has {trip.waypointCount}.
+            {t("ui.gmaps.tooMany", { max: MAX_GOOGLE_WAYPOINTS, n: trip.waypointCount })}
           </span>
         )}
       </span>
@@ -80,8 +80,8 @@ export function GoogleMapsBar({
           trackEvent("gpx");
           onDownloadGpx();
         }}
-        aria-label="Download GPX file"
-        title="Download the route, stops and places as a GPX file, for OsmAnd, Organic Maps and GPS units"
+        aria-label={t("ui.gmaps.gpx")}
+        title={t("ui.gmaps.gpxTitle")}
         className="inline-flex min-h-12 items-center rounded-xl border border-stone-300 bg-(--surface) px-4 font-bold whitespace-nowrap hover:border-stone-500 md:min-h-10 dark:border-stone-700"
       >
         GPX
@@ -91,7 +91,7 @@ export function GoogleMapsBar({
           href={bookHref}
           target="_blank"
           rel="noopener"
-          title="A printable road book: stops, fuel, road rules, helplines and what to pack"
+          title={t("ui.gmaps.bookTitle")}
           className="inline-flex min-h-12 items-center rounded-xl border border-stone-300 bg-(--surface) px-4 font-bold whitespace-nowrap hover:border-stone-500 md:min-h-10 dark:border-stone-700"
         >
           {t("bar.print")}
@@ -108,7 +108,10 @@ export function GoogleMapsBar({
           {t("bar.openInMaps")}
           {trip.waypointCount > 0 && (
             <span className="tabular ml-1 font-mono text-xs font-semibold opacity-90">
-              · {trip.waypointCount} stop{trip.waypointCount === 1 ? "" : "s"}
+              ·{" "}
+              {trip.waypointCount === 1
+                ? t("ui.gmaps.oneStop")
+                : t("ui.gmaps.stops", { n: trip.waypointCount })}
             </span>
           )}
         </a>

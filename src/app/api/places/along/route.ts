@@ -4,6 +4,7 @@ import { placesAlongRequestSchema } from "@/lib/places";
 import { placesAlong, toPlaceAlong } from "@/server/services/corridorService";
 import { openPlacesAlong } from "@/server/services/openPlaceService";
 import { getRouteGeometry } from "@/server/services/routeService";
+import { errorText } from "@/server/errorText";
 
 /**
  * POST { routeId | geometry, corridorKm, categories?, openPlaces? } -> { places: PlaceAlong[] }
@@ -18,7 +19,7 @@ export async function POST(request: Request) {
   const parsed = placesAlongRequestSchema.safeParse(body);
   if (!parsed.success) {
     return Response.json(
-      { error: "Invalid request", issues: z.flattenError(parsed.error) },
+      { error: await errorText("e.invalidRequest"), issues: z.flattenError(parsed.error) },
       { status: 400 },
     );
   }
@@ -27,7 +28,10 @@ export async function POST(request: Request) {
   try {
     const line = geometry ?? (routeId ? await getRouteGeometry(routeId) : null);
     if (!line) {
-      return Response.json({ error: "Route not found", code: "ROUTE_NOT_FOUND" }, { status: 404 });
+      return Response.json(
+        { error: await errorText("e.routeNotFound"), code: "ROUTE_NOT_FOUND" },
+        { status: 404 },
+      );
     }
     const corridorM = corridorKm * 1000;
     const [rows, openRows] = await Promise.all([
@@ -41,6 +45,6 @@ export async function POST(request: Request) {
     return Response.json({ places });
   } catch (err) {
     console.error("POST /api/places/along failed", err);
-    return Response.json({ error: "Could not load places" }, { status: 500 });
+    return Response.json({ error: await errorText("e.loadPlacesFailed") }, { status: 500 });
   }
 }

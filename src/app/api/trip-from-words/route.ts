@@ -6,6 +6,8 @@ import { getTripIntentProvider } from "@/server/providers/llm";
 import { defaultWordsDeps, tripFromWords } from "@/server/services/tripFromWordsService";
 import { countLater, takeDailyBudget } from "@/server/services/usage";
 import { allowRequest } from "@/server/services/writeLimit";
+import { translate } from "@/lib/i18n";
+import { errorText, riderLang } from "@/server/errorText";
 
 // One model call (15 s timeout, one retry) and a few place searches.
 export const maxDuration = 40;
@@ -22,6 +24,14 @@ const bodySchema = z.object({
 
 const noStore = { "Cache-Control": "no-store" };
 
+/** Why no trip came out, in the rider's language (the service words it in English). */
+const WORDS_ERRORS = {
+  unreadable: "e.words.unreadable",
+  "no-start": "e.words.noStart",
+  "not-found": "e.words.notFound",
+  "no-destination": "e.words.noDestination",
+} as const;
+
 /**
  * POST { text, near? } -> { trip, query, summary, picked } | { error }
  * Reads a sentence ("2-day monsoon ride from Pune with waterfalls") into a planner trip. Off (404)
@@ -30,24 +40,21 @@ const noStore = { "Cache-Control": "no-store" };
 export async function POST(request: Request) {
   const provider = getTripIntentProvider();
   if (!provider) {
-    return Response.json({ error: "Planning in plain words is not switched on" }, { status: 404 });
+    return Response.json({ error: await errorText("e.words.off") }, { status: 404 });
   }
   const parsed = bodySchema.safeParse(await request.json().catch(() => undefined));
   if (!parsed.success) {
-    return Response.json(
-      { error: "Write a short sentence (3 to 300 characters)" },
-      { status: 400 },
-    );
+    return Response.json({ error: await errorText("e.words.short") }, { status: 400 });
   }
   if (!(await allowRequest(request, { scope: "ai", limit: AI_PER_VISITOR_HOUR, windowS: 3600 }))) {
     return Response.json(
-      { error: "That's a lot of plans for one hour. Try the trip form, or come back soon." },
+      { error: await errorText("e.words.tooMany") },
       { status: 429, headers: noStore },
     );
   }
   if (!(await takeDailyBudget("ai_trip", AI_PER_DAY))) {
     return Response.json(
-      { error: "Planning in plain words is resting for today. The trip form still works." },
+      { error: await errorText("e.words.resting") },
       { status: 503, headers: noStore },
     );
   }
@@ -59,10 +66,16 @@ export async function POST(request: Request) {
       defaultWordsDeps(provider),
     );
     if (!outcome.ok) {
-      return Response.json(
-        { error: outcome.message, reason: outcome.reason },
-        { status: 422, headers: noStore },
-      );
+      const lang = await riderLang();
+      const error =
+        lang === "en"
+          ? outcome.message
+          : translate(
+              lang,
+              WORDS_ERRORS[outcome.reason],
+              outcome.reason === "not-found" ? { name: outcome.name } : {},
+            );
+      return Response.json({ error, reason: outcome.reason }, { status: 422, headers: noStore });
     }
     countLater("ai_tokens_in", outcome.usage.tokensIn);
     countLater("ai_tokens_out", outcome.usage.tokensOut);
@@ -82,7 +95,7 @@ export async function POST(request: Request) {
       err instanceof ProviderError ? err.message : err,
     );
     return Response.json(
-      { error: "Couldn't reach the AI service. Try again, or use the trip form." },
+      { error: await errorText("e.words.aiDown") },
       { status: 502, headers: noStore },
     );
   }

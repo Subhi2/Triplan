@@ -6,6 +6,7 @@ import { gatePost } from "@/server/services/postGate";
 import { powPayloadSchema } from "@/server/services/proofOfWork";
 import { clubAdmins, notifyLater, notifyRiders } from "@/server/services/pushService";
 import { allowWrite } from "@/server/services/writeLimit";
+import { errorText } from "@/server/errorText";
 
 type Ctx = { params: Promise<{ slug: string }> };
 
@@ -49,7 +50,8 @@ export async function POST(request: Request, { params }: Ctx) {
 export async function DELETE(request: Request, { params }: Ctx) {
   const me = await requireRider();
   if (me instanceof Response) return me;
-  if (!(await allowWrite(request))) return json({ error: "Too many changes from here" }, 429);
+  if (!(await allowWrite(request)))
+    return json({ error: await errorText("e.tooManyChanges") }, 429);
   try {
     await leaveClub((await params).slug, me.id);
     return json({ left: true });

@@ -82,9 +82,14 @@ describe("Ask this route (G12)", () => {
     });
     const call = parse.mock.calls[0]![0];
     expect(call.messages[0].content).toBe(
-      "<route>\nCTX\n</route>\n<question>Any forts?</question>",
+      "<route>\nCTX\n</route>\n<answer_language>English</answer_language>\n<question>Any forts?</question>",
     );
     expect(call).not.toHaveProperty("temperature");
+    // A rider reading in Hindi is answered in Hindi (G12).
+    await provider.answer("CTX", "Any forts?", "hi");
+    expect(parse.mock.calls[1]![0].messages[0].content).toContain(
+      "<answer_language>Hindi</answer_language>",
+    );
     parse.mockResolvedValue({ stop_reason: "refusal", parsed_output: null });
     expect(await provider.answer("CTX", "x")).toBeNull();
   });

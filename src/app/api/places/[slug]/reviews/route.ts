@@ -4,6 +4,7 @@ import { gatePost } from "@/server/services/postGate";
 import { powPayloadSchema } from "@/server/services/proofOfWork";
 import { deleteReview, placeBySlug, saveReview } from "@/server/services/riderPostService";
 import { allowWrite } from "@/server/services/writeLimit";
+import { errorText } from "@/server/errorText";
 
 const postSchema = z.object({
   review: reviewInputSchema,
@@ -12,8 +13,11 @@ const postSchema = z.object({
 });
 const deleteSchema = z.object({ deviceKey: deviceKeySchema });
 
-const invalid = (error: z.ZodError) =>
-  Response.json({ error: "Invalid request", issues: z.flattenError(error) }, { status: 400 });
+const invalid = async (error: z.ZodError) =>
+  Response.json(
+    { error: await errorText("e.invalidRequest"), issues: z.flattenError(error) },
+    { status: 400 },
+  );
 
 /**
  * POST { review, pow, deviceKey } -> 201 { status: "pending" }
@@ -24,7 +28,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
   const parsed = postSchema.safeParse(await request.json().catch(() => undefined));
   if (!parsed.success) return invalid(parsed.error);
   const place = await placeBySlug((await params).slug);
-  if (!place) return Response.json({ error: "Place not found" }, { status: 404 });
+  if (!place) return Response.json({ error: await errorText("e.placeNotFound") }, { status: 404 });
   const refused = await gatePost(request, parsed.data.pow);
   if (refused) return refused;
   try {
@@ -32,7 +36,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
     return Response.json({ status: "pending" }, { status: 201 });
   } catch (err) {
     console.error("POST /api/places/[slug]/reviews failed", err);
-    return Response.json({ error: "Could not save the review" }, { status: 500 });
+    return Response.json({ error: await errorText("e.saveReviewFailed") }, { status: 500 });
   }
 }
 
@@ -41,12 +45,12 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ s
   const parsed = deleteSchema.safeParse(await request.json().catch(() => undefined));
   if (!parsed.success) return invalid(parsed.error);
   if (!(await allowWrite(request))) {
-    return Response.json({ error: "Too many changes from here" }, { status: 429 });
+    return Response.json({ error: await errorText("e.tooManyChanges") }, { status: 429 });
   }
   const place = await placeBySlug((await params).slug);
-  if (!place) return Response.json({ error: "Place not found" }, { status: 404 });
+  if (!place) return Response.json({ error: await errorText("e.placeNotFound") }, { status: 404 });
   const deleted = await deleteReview(place, parsed.data.deviceKey);
   return deleted
     ? Response.json({ deleted: true })
-    : Response.json({ error: "No review from this device" }, { status: 404 });
+    : Response.json({ error: await errorText("e.noReview") }, { status: 404 });
 }
