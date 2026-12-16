@@ -3,6 +3,7 @@ import { rideMarkSchema } from "@/lib/community/schemas";
 import { failed, invalid, json, readJson, requireRider } from "@/server/services/communityHttp";
 import { marksOf, removeMark, saveMark } from "@/server/services/rideMarkService";
 import { allowWrite } from "@/server/services/writeLimit";
+import { errorText } from "@/server/errorText";
 
 const deleteSchema = z.object({ rideSlug: z.string().min(1).max(120) });
 
@@ -23,7 +24,8 @@ export async function PUT(request: Request) {
   if (me instanceof Response) return me;
   const parsed = rideMarkSchema.safeParse(await readJson(request));
   if (!parsed.success) return invalid(parsed.error);
-  if (!(await allowWrite(request))) return json({ error: "Too many changes from here" }, 429);
+  if (!(await allowWrite(request)))
+    return json({ error: await errorText("e.tooManyChanges") }, 429);
   try {
     return json({ mark: await saveMark(me.id, parsed.data) });
   } catch (err) {
@@ -37,7 +39,8 @@ export async function DELETE(request: Request) {
   if (me instanceof Response) return me;
   const parsed = deleteSchema.safeParse(await readJson(request));
   if (!parsed.success) return invalid(parsed.error);
-  if (!(await allowWrite(request))) return json({ error: "Too many changes from here" }, 429);
+  if (!(await allowWrite(request)))
+    return json({ error: await errorText("e.tooManyChanges") }, 429);
   try {
     return json({ removed: await removeMark(me.id, parsed.data.rideSlug) });
   } catch (err) {

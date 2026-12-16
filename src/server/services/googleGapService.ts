@@ -1,3 +1,4 @@
+import type { Lang } from "@/lib/langs";
 import { sql } from "drizzle-orm";
 import type { LngLat } from "@/lib/geo";
 import { GOOGLE_PHOTOS_MAX, type GoogleGapFill } from "@/lib/googleGap";
@@ -111,7 +112,10 @@ export interface GoogleGapResult {
 }
 
 /** Google's photos, rating and reviews for the place's gaps, fetched live. Null for an unknown place. */
-export async function getGoogleGapFill(slug: string): Promise<GoogleGapResult | null> {
+export async function getGoogleGapFill(
+  slug: string,
+  lang: Lang = "en",
+): Promise<GoogleGapResult | null> {
   const place = await loadPlace(slug);
   if (!place) return null;
   const googlePlaceId = await resolveGooglePlaceId(place);
@@ -128,7 +132,7 @@ export async function getGoogleGapFill(slug: string): Promise<GoogleGapResult | 
     return { googlePlaceId, fill: null };
   }
 
-  const fill = await google.details(googlePlaceId, gaps);
+  const fill = await google.details(googlePlaceId, gaps, lang);
   if (!fill) {
     // Google dropped the id (places merge and move): forget it so the next visit looks again.
     await getDb().execute(sql`

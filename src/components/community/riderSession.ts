@@ -2,6 +2,7 @@
 
 import { createBrowserClient } from "@supabase/ssr";
 import { COMMUNITY_LOCAL_AUTH } from "@/lib/community/enabled";
+import { browserError } from "@/lib/errorText";
 import type { RiderMe } from "@/lib/community/views";
 import {
   postError,
@@ -68,7 +69,10 @@ export async function ensureRider(nickname: string): Promise<RiderMe> {
     if (!data.session) {
       const { error } = await supabase().auth.signInAnonymously();
       if (error)
-        throw new CommunityRequestError(`Could not start your account: ${error.message}`, 503);
+        throw new CommunityRequestError(
+          browserError("e.accountFailed", { reason: error.message }),
+          503,
+        );
     }
   }
   const { me } = await communityFetch<{ me: RiderMe }>("/api/me", {

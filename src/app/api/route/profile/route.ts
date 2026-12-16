@@ -2,6 +2,7 @@ import { z } from "zod";
 import { profileRequestSchema } from "@/lib/elevation";
 import { routeProfile } from "@/server/services/elevationService";
 import { getRouteGeometry } from "@/server/services/routeService";
+import { errorText } from "@/server/errorText";
 
 // Up to ~160 terrain tiles on a cold server, six at a time.
 export const maxDuration = 30;
@@ -17,7 +18,7 @@ export async function POST(request: Request) {
   const parsed = profileRequestSchema.safeParse(body);
   if (!parsed.success) {
     return Response.json(
-      { error: "Invalid request", issues: z.flattenError(parsed.error) },
+      { error: await errorText("e.invalidRequest"), issues: z.flattenError(parsed.error) },
       { status: 400 },
     );
   }
@@ -26,12 +27,15 @@ export async function POST(request: Request) {
   try {
     const line = geometry ?? (routeId ? await getRouteGeometry(routeId) : null);
     if (!line) {
-      return Response.json({ error: "Route not found", code: "ROUTE_NOT_FOUND" }, { status: 404 });
+      return Response.json(
+        { error: await errorText("e.routeNotFound"), code: "ROUTE_NOT_FOUND" },
+        { status: 404 },
+      );
     }
     const profile = await routeProfile(line, geometry ? null : (routeId ?? null));
     return Response.json({ profile });
   } catch (err) {
     console.error("POST /api/route/profile failed", err);
-    return Response.json({ error: "Could not load the elevation profile" }, { status: 500 });
+    return Response.json({ error: await errorText("e.profileFailed") }, { status: 500 });
   }
 }

@@ -3,17 +3,19 @@ import { pushSubscriptionSchema } from "@/lib/pushNotices";
 import { failed, invalid, json, readJson, requireRider } from "@/server/services/communityHttp";
 import { pushEnabled, subscribe, unsubscribe } from "@/server/services/pushService";
 import { allowWrite } from "@/server/services/writeLimit";
+import { errorText } from "@/server/errorText";
 
 const deleteSchema = z.object({ endpoint: z.url().max(1000) });
 
 /** POST <PushSubscription JSON> -> { on: true }: this device gets the rider's notices (G11). */
 export async function POST(request: Request) {
-  if (!pushEnabled()) return json({ error: "Notices are off" }, 404);
+  if (!pushEnabled()) return json({ error: await errorText("e.noticesOff") }, 404);
   const me = await requireRider();
   if (me instanceof Response) return me;
   const parsed = pushSubscriptionSchema.safeParse(await readJson(request));
   if (!parsed.success) return invalid(parsed.error);
-  if (!(await allowWrite(request))) return json({ error: "Too many changes from here" }, 429);
+  if (!(await allowWrite(request)))
+    return json({ error: await errorText("e.tooManyChanges") }, 429);
   try {
     await subscribe(me.id, parsed.data);
     return json({ on: true }, 201);

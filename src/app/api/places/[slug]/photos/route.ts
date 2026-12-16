@@ -5,6 +5,7 @@ import { gatePost } from "@/server/services/postGate";
 import { PhotoRejected } from "@/server/services/photoService";
 import { powPayloadSchema } from "@/server/services/proofOfWork";
 import { PhotoStoreMissing, placeBySlug, savePhoto } from "@/server/services/riderPostService";
+import { errorText } from "@/server/errorText";
 
 // Resizing a phone photo twice takes a few seconds on a small server.
 export const maxDuration = 30;
@@ -36,7 +37,7 @@ const fieldsSchema = z.object({
 export async function POST(request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const length = Number(request.headers.get("content-length") ?? 0);
   if (length > PHOTO_MAX_BYTES + 64 * 1024) {
-    return Response.json({ error: "The photo is over 8 MB" }, { status: 413 });
+    return Response.json({ error: await errorText("e.photoTooBig") }, { status: 413 });
   }
   const form = await request.formData().catch(() => null);
   const photo = form?.get("photo");
@@ -44,16 +45,16 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
     Object.fromEntries(["nickname", "consent", "deviceKey", "pow"].map((k) => [k, form?.get(k)])),
   );
   if (!parsed.success || !(photo instanceof File)) {
-    return Response.json({ error: "Send a photo, a name and your consent" }, { status: 400 });
+    return Response.json({ error: await errorText("e.photoFields") }, { status: 400 });
   }
   if (!(PHOTO_TYPES as readonly string[]).includes(photo.type)) {
-    return Response.json({ error: "Use a JPEG, PNG or WebP photo" }, { status: 415 });
+    return Response.json({ error: await errorText("e.photoType") }, { status: 415 });
   }
   if (photo.size > PHOTO_MAX_BYTES) {
-    return Response.json({ error: "The photo is over 8 MB" }, { status: 413 });
+    return Response.json({ error: await errorText("e.photoTooBig") }, { status: 413 });
   }
   const place = await placeBySlug((await params).slug);
-  if (!place) return Response.json({ error: "Place not found" }, { status: 404 });
+  if (!place) return Response.json({ error: await errorText("e.placeNotFound") }, { status: 404 });
   const refused = await gatePost(request, parsed.data.pow);
   if (refused) return refused;
   try {
@@ -62,12 +63,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
     return Response.json({ status: "pending" }, { status: 201 });
   } catch (err) {
     if (err instanceof PhotoRejected) {
-      return Response.json({ error: err.message }, { status: 422 });
+      return Response.json({ error: await errorText(err.key, err.vars) }, { status: 422 });
     }
     if (err instanceof PhotoStoreMissing) {
-      return Response.json({ error: "Photos are not open yet" }, { status: 503 });
+      return Response.json({ error: await errorText("e.photosClosed") }, { status: 503 });
     }
     console.error("POST /api/places/[slug]/photos failed", err);
-    return Response.json({ error: "Could not save the photo" }, { status: 500 });
+    return Response.json({ error: await errorText("e.savePhotoFailed") }, { status: 500 });
   }
 }

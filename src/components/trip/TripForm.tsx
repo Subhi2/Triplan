@@ -21,7 +21,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { useEffect, useRef } from "react";
 import { useLocate } from "@/components/geo/useLocate";
-import { fetchNearTown, MY_LOCATION, myLocationLabel } from "@/lib/nearby";
+import { fetchNearTown } from "@/lib/nearby";
 import { CrosshairIcon } from "@/components/geo/CrosshairIcon";
 import type { LngLat } from "@/lib/geo";
 import { VehicleToggle } from "@/components/ui/VehicleToggle";
@@ -91,7 +91,7 @@ function SortableStop(props: {
     >
       <button
         type="button"
-        aria-label={`Reorder ${role.name}`}
+        aria-label={t("ui.stops.reorder", { name: role.name })}
         className="-ml-1.5 flex h-11 w-11 shrink-0 cursor-grab touch-none items-center justify-center rounded text-stone-400 hover:text-stone-700 active:cursor-grabbing dark:hover:text-stone-200"
         {...attributes}
         {...listeners}
@@ -121,7 +121,7 @@ function SortableStop(props: {
       {props.onRemove && (
         <button
           type="button"
-          aria-label={`Remove ${role.name}`}
+          aria-label={t("ui.stops.remove", { name: role.name })}
           onClick={props.onRemove}
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded text-stone-400 hover:text-red-700 dark:hover:text-red-400"
         >
@@ -162,13 +162,15 @@ export function TripForm(props: Props) {
   useEffect(() => {
     latestStops.current = stops;
   }, [stops]);
+  // "Near Hassan" once the town is known, so a shared or saved trip reads right (G10).
+  const myLocation = t("ui.myLocation");
   async function locateStart() {
     const at = await locate();
     const start = latestStops.current[0];
     if (!at || !start) return;
     onStopsChange(
       latestStops.current.map((s) =>
-        s.id === start.id ? { ...s, label: MY_LOCATION, location: at } : s,
+        s.id === start.id ? { ...s, label: myLocation, location: at } : s,
       ),
     );
     // Then named by the nearest town (G10), if the rider has not changed the start meanwhile.
@@ -176,8 +178,8 @@ export function TripForm(props: Props) {
     if (!town) return;
     onStopsChange(
       latestStops.current.map((s) =>
-        s.id === start.id && s.label === MY_LOCATION && s.location === at
-          ? { ...s, label: myLocationLabel(town) }
+        s.id === start.id && s.label === myLocation && s.location === at
+          ? { ...s, label: t("ui.nearTown", { town }) }
           : s,
       ),
     );
@@ -200,7 +202,7 @@ export function TripForm(props: Props) {
   const announcements: Announcements = {
     onDragStart: ({ active }) => {
       hasMoved.current = false;
-      return `Picked up ${nameOf(active.id)}. Use the arrow keys to move it and Space to drop it.`;
+      return t("ui.stops.pickedUp", { name: nameOf(active.id) });
     },
     onDragOver: ({ active, over }) => {
       // dnd-kit reports the item over its own slot right after pick-up; announcing that would
@@ -208,14 +210,22 @@ export function TripForm(props: Props) {
       if (!hasMoved.current && over?.id === active.id) return undefined;
       hasMoved.current = true;
       return over
-        ? `${nameOf(active.id)} moved to position ${positionOf(over.id)} of ${stops.length}.`
-        : `${nameOf(active.id)} is not over a position.`;
+        ? t("ui.stops.movedTo", {
+            name: nameOf(active.id),
+            n: positionOf(over.id),
+            total: stops.length,
+          })
+        : t("ui.stops.notOver", { name: nameOf(active.id) });
     },
     onDragEnd: ({ active, over }) =>
       over
-        ? `${nameOf(active.id)} dropped at position ${positionOf(over.id)} of ${stops.length}.`
-        : `${nameOf(active.id)} dropped.`,
-    onDragCancel: ({ active }) => `Moving ${nameOf(active.id)} was cancelled.`,
+        ? t("ui.stops.droppedAt", {
+            name: nameOf(active.id),
+            n: positionOf(over.id),
+            total: stops.length,
+          })
+        : t("ui.stops.dropped", { name: nameOf(active.id) }),
+    onDragCancel: ({ active }) => t("ui.stops.cancelled", { name: nameOf(active.id) }),
   };
 
   const viaCount = stops.length - 2;
@@ -225,7 +235,7 @@ export function TripForm(props: Props) {
     <form
       className="space-y-3 rounded-2xl border border-stone-200 bg-(--surface) p-3 md:p-4 dark:border-stone-800"
       onSubmit={(e) => e.preventDefault()}
-      aria-label="Trip"
+      aria-label={t("ui.stops.trip")}
     >
       <DndContext
         id="trip-stops"
@@ -235,8 +245,7 @@ export function TripForm(props: Props) {
         accessibility={{
           announcements,
           screenReaderInstructions: {
-            draggable:
-              "To reorder stops, press Space to pick one up, use the arrow keys to move it, and press Space again to drop it. Press Escape to cancel.",
+            draggable: t("ui.stops.instructions"),
           },
         }}
       >

@@ -31,7 +31,7 @@ export async function saveMark(riderId: string, input: RideMarkInput): Promise<R
   const [ride] = await getDb().execute<{ slug: string }>(
     sql`SELECT slug FROM ride WHERE slug = ${input.rideSlug}`,
   );
-  if (!ride) throw new CommunityError("Ride not found", 404);
+  if (!ride) throw new CommunityError("e.rideNotFound", 404);
   await getDb().execute(sql`
     INSERT INTO ride_mark (rider_id, ride_slug, status, done_on, note)
     VALUES (${riderId}, ${input.rideSlug}, ${input.status}, ${input.doneOn}, ${input.note})

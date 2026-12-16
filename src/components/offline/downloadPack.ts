@@ -1,6 +1,7 @@
 "use client";
 
 import { PMTiles } from "pmtiles";
+import { browserError } from "@/lib/errorText";
 import type { LngLat } from "@/lib/geo";
 import {
   PACK_CONCURRENCY,
@@ -34,9 +35,9 @@ export async function downloadPack({
   onProgress: (done: number, total: number) => void;
   signal?: AbortSignal;
 }): Promise<{ tiles: number; bytes: number; maxZoom: number }> {
-  if (!OFFLINE_TILES_URL) throw new PackError("Offline maps are not set up.");
+  if (!OFFLINE_TILES_URL) throw new PackError(browserError("e.pack.off"));
   const plan = planPack(line);
-  if (!plan) throw new PackError("This route is too long for one pack: save it a day at a time.");
+  if (!plan) throw new PackError(browserError("e.pack.tooLong"));
   const name = packCacheName(routeId);
   const cache = await caches.open(name);
   const file = new PMTiles(OFFLINE_TILES_URL);
@@ -47,12 +48,12 @@ export async function downloadPack({
     const queue = [...plan.tiles];
     const worker = async () => {
       for (let t = queue.shift(); t; t = queue.shift()) {
-        if (signal?.aborted) throw new PackError("Stopped.");
+        if (signal?.aborted) throw new PackError(browserError("e.pack.stopped"));
         const tile = await file.getZxy(t.z, t.x, t.y, signal);
         if (tile?.data && tile.data.byteLength > 0) {
           bytes += tile.data.byteLength;
           if (bytes > PACK_MAX_BYTES) {
-            throw new PackError("The map for this route is over 50 MB: save it a day at a time.");
+            throw new PackError(browserError("e.pack.tooBig"));
           }
           await cache.put(
             packTileKey(t.z, t.x, t.y),
@@ -82,7 +83,7 @@ export async function downloadPack({
   } catch (err) {
     await caches.delete(name);
     if (err instanceof PackError) throw err;
-    throw new PackError("Could not download the map. Check the connection and try again.");
+    throw new PackError(browserError("e.pack.failed"));
   }
   return { tiles: saved, bytes, maxZoom: plan.maxZoom };
 }

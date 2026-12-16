@@ -1,3 +1,5 @@
+import { useT } from "@/components/i18n/LangProvider";
+
 /** An error with a way out: what went wrong and a "Try again" button. */
 export function RetryAlert({
   message,
@@ -9,6 +11,7 @@ export function RetryAlert({
   /** Secondary panels (profile, safety stops) use muted text, not red. */
   quiet?: boolean;
 }) {
+  const t = useT();
   return (
     <p
       role="alert"
@@ -22,7 +25,7 @@ export function RetryAlert({
         onClick={onRetry}
         className="text-brand-dark inline-flex min-h-11 items-center font-bold hover:underline md:min-h-0 dark:text-teal-300"
       >
-        Try again
+        {t("trips.tryAgain")}
       </button>
     </p>
   );

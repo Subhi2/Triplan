@@ -4,6 +4,7 @@ import { deviceKeySchema } from "@/lib/riderPosts";
 import { createPlace, similarPlaces } from "@/server/services/contributeService";
 import { gatePost } from "@/server/services/postGate";
 import { powPayloadSchema } from "@/server/services/proofOfWork";
+import { errorText } from "@/server/errorText";
 
 const postSchema = z.object({
   place: newPlaceSchema,
@@ -25,7 +26,8 @@ export async function GET(request: Request) {
   const parsed = similarSchema.safeParse(
     Object.fromEntries(new URL(request.url).searchParams.entries()),
   );
-  if (!parsed.success) return Response.json({ error: "Invalid request" }, { status: 400 });
+  if (!parsed.success)
+    return Response.json({ error: await errorText("e.invalidRequest") }, { status: 400 });
   try {
     const { name, lng, lat } = parsed.data;
     return Response.json({ similar: await similarPlaces(name, [lng, lat]) });
@@ -44,7 +46,7 @@ export async function POST(request: Request) {
   const parsed = postSchema.safeParse(await request.json().catch(() => undefined));
   if (!parsed.success) {
     return Response.json(
-      { error: "Invalid request", issues: z.flattenError(parsed.error) },
+      { error: await errorText("e.invalidRequest"), issues: z.flattenError(parsed.error) },
       { status: 400 },
     );
   }
@@ -55,6 +57,6 @@ export async function POST(request: Request) {
     return Response.json({ status: "pending" }, { status: 201 });
   } catch (err) {
     console.error("POST /api/places/contribute failed", err);
-    return Response.json({ error: "Could not send it" }, { status: 500 });
+    return Response.json({ error: await errorText("e.sendFailed") }, { status: 500 });
   }
 }

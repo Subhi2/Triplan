@@ -3,6 +3,7 @@ import { deviceKeySchema, placeFlagInputSchema } from "@/lib/riderPosts";
 import { gatePost } from "@/server/services/postGate";
 import { powPayloadSchema } from "@/server/services/proofOfWork";
 import { placeBySlug, savePlaceFlag } from "@/server/services/riderPostService";
+import { errorText } from "@/server/errorText";
 
 const postSchema = z.object({
   flag: placeFlagInputSchema,
@@ -20,12 +21,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
   const parsed = postSchema.safeParse(await request.json().catch(() => undefined));
   if (!parsed.success) {
     return Response.json(
-      { error: "Invalid request", issues: z.flattenError(parsed.error) },
+      { error: await errorText("e.invalidRequest"), issues: z.flattenError(parsed.error) },
       { status: 400 },
     );
   }
   const place = await placeBySlug((await params).slug);
-  if (!place) return Response.json({ error: "Place not found" }, { status: 404 });
+  if (!place) return Response.json({ error: await errorText("e.placeNotFound") }, { status: 404 });
   const refused = await gatePost(request, parsed.data.pow);
   if (refused) return refused;
   try {
@@ -33,6 +34,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
     return Response.json({ status: "pending" }, { status: 201 });
   } catch (err) {
     console.error("POST /api/places/[slug]/flags failed", err);
-    return Response.json({ error: "Could not send it" }, { status: 500 });
+    return Response.json({ error: await errorText("e.sendFailed") }, { status: 500 });
   }
 }

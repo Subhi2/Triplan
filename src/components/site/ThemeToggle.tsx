@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useT } from "@/components/i18n/LangProvider";
 import { THEME_KEY, type Theme } from "@/lib/theme";
 
 /** The theme now on the page (set by the script in layout.tsx), light until it is known. */
@@ -58,13 +59,14 @@ export function MoonIcon() {
 /** An icon button that switches between light and dark: a sun in dark mode, a moon in light. */
 export function ThemeToggle({ className = "" }: { className?: string }) {
   const { theme, toggle } = useTheme();
+  const t = useT();
   const toDark = theme !== "dark";
   return (
     <button
       type="button"
       onClick={toggle}
-      aria-label={toDark ? "Switch to dark mode" : "Switch to light mode"}
-      title={toDark ? "Dark mode" : "Light mode"}
+      aria-label={t(toDark ? "ui.theme.toDark" : "ui.theme.toLight")}
+      title={t(toDark ? "menu.darkMode" : "menu.lightMode")}
       className={`text-brand-dark inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-stone-200/60 dark:text-teal-300 dark:hover:bg-stone-800 ${className}`}
     >
       {toDark ? <MoonIcon /> : <SunIcon />}

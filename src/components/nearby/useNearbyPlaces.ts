@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useT } from "@/components/i18n/LangProvider";
 import { getRecent, putRecent } from "@/components/offline/packStore";
 import { round3, type LngLat } from "@/lib/geo";
 import type { NearbyResponse, ReachMinutes } from "@/lib/nearby";
@@ -31,6 +32,7 @@ export function useNearbyPlaces(
   within: ReachMinutes,
   vehicle: Vehicle,
 ): NearbyState {
+  const t = useT();
   const [state, setState] = useState<NearbyState>({ status: "idle" });
   const [attempt, setAttempt] = useState(0);
   const lng = at ? round3(at[0]) : null;
@@ -73,12 +75,12 @@ export function useNearbyPlaces(
         }
         setState({
           status: "error",
-          message: err instanceof Error ? err.message : "Could not load places",
+          message: err instanceof Error ? err.message : t("e.loadPlacesFailed"),
           retry: () => setAttempt((n) => n + 1),
         });
       });
     return () => ctrl.abort();
-  }, [lng, lat, within, vehicle, attempt]);
+  }, [lng, lat, within, vehicle, attempt, t]);
 
   return state;
 }

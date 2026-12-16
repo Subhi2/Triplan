@@ -1,6 +1,7 @@
 "use client";
 
 import { useT } from "@/components/i18n/LangProvider";
+import { issueText } from "@/lib/errorText";
 import { useRef, useState } from "react";
 import { pointAtKm, type LngLat } from "@/lib/geo";
 import {
@@ -90,7 +91,8 @@ export function RoadReportForm({ route }: { route: RouteOption }) {
         nickname: nickname.trim() || null,
       });
       if (!parsed.success) {
-        throw new FormProblem(parsed.error.issues[0]?.message ?? "Check the report.");
+        const issue = parsed.error.issues[0];
+        throw new FormProblem(issue ? issueText(t, issue.message) : t("e.form.checkReport"));
       }
       const proof = await (pow.current ?? solveProofOfWork());
       pow.current = null;

@@ -4,7 +4,7 @@ import { placeGoogleMapsHref } from "@/lib/googleMaps";
 import { translate, type Lang, type MessageKey } from "@/lib/i18n";
 import type { PlaceDetail } from "@/lib/placeDetail";
 import { categoryStyle } from "@/lib/categories";
-import { categoryWords, detourWords } from "@/lib/placeWords";
+import { categoryWords, detourWords, estimateBasisWords } from "@/lib/placeWords";
 import { mediaSourceName } from "@/lib/media";
 import type { Vehicle } from "@/lib/trip";
 import { PhotoForm } from "../posts/PhotoForm";
@@ -159,8 +159,11 @@ export function PlaceDetailView({
   const t: T = (key, vars) => translate(lang, key, vars);
   const cat = categoryStyle(place.category);
   const g = place.guide;
-  const guessed = place.estimate?.guide ? place.estimate.basis : null;
-  const guessedCarry = place.estimate?.carry ? place.estimate.basis : null;
+  const basis = place.estimate
+    ? estimateBasisWords(t, lang, place.category, place.estimate.basis)
+    : null;
+  const guessed = place.estimate?.guide ? basis : null;
+  const guessedCarry = place.estimate?.carry ? basis : null;
   const H = headingLevel === 1 ? "h1" : "h2";
   const sub = headingLevel === 1 ? 2 : 3;
   const [lng, lat] = place.location;

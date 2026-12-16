@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { locateErrorMessage } from "@/components/geo/useLocate";
+import { locateErrorKey } from "@/components/geo/useLocate";
+import { useT } from "@/components/i18n/LangProvider";
 import { round3, type LngLat } from "@/lib/geo";
 import type { NearbyResponse, PlaceNear } from "@/lib/nearby";
 import {
@@ -35,6 +36,7 @@ export type RideState =
  * and is never written to the URL.
  */
 export function useRideAhead(active: boolean, month: number): RideState {
+  const t = useT();
   const [state, setState] = useState<RideState>({ status: "off" });
 
   const heading = useRef(NO_HEADING);
@@ -50,7 +52,7 @@ export function useRideAhead(active: boolean, month: number): RideState {
       return;
     }
     if (!("geolocation" in navigator)) {
-      setState({ status: "error", message: "This browser can't share your position." });
+      setState({ status: "error", message: t("e.loc.noShare") });
       return;
     }
     heading.current = NO_HEADING;
@@ -107,7 +109,7 @@ export function useRideAhead(active: boolean, month: number): RideState {
         show();
       },
       (err) => {
-        if (err.code === 1) setState({ status: "error", message: locateErrorMessage(1) });
+        if (err.code === 1) setState({ status: "error", message: t(locateErrorKey(1)) });
         else show(true);
       },
       { enableHighAccuracy: true, maximumAge: 5_000, timeout: 30_000 },
@@ -117,7 +119,7 @@ export function useRideAhead(active: boolean, month: number): RideState {
       navigator.geolocation.clearWatch(watch);
       ctrl.abort();
     };
-  }, [active, month]);
+  }, [active, month, t]);
 
   return state;
 }

@@ -4,7 +4,8 @@ import { useT } from "@/components/i18n/LangProvider";
 import { useRef } from "react";
 import { CountUp } from "@/components/motion/CountUp";
 import { useCrown } from "@/components/motion/useCrown";
-import type { RouteCurvature } from "@/lib/curvature";
+import type { RouteCurvature, TwistLabel } from "@/lib/curvature";
+import type { MessageKey } from "@/lib/i18n";
 import { formatDuration, formatKm } from "@/lib/format";
 import type { LngLat } from "@/lib/geo";
 import { routeDiffs, scenicTellsApart } from "@/lib/routeCompare";
@@ -50,7 +51,7 @@ export function RouteCards({
   const showScenic = scenicTellsApart(routes);
   return (
     <>
-      <ul ref={list} className="flex flex-col gap-2" aria-label="Route options">
+      <ul ref={list} className="flex flex-col gap-2" aria-label={tr("ui.routes.options")}>
         {routes.map((r, i) => {
           const selected = r.id === selectedId;
           return (
@@ -161,7 +162,7 @@ function RouteFacts({
       data-hairpins={hairpins}
       title={
         curvature
-          ? `${curvature.label}: bends worked out from the road's shape (approximate)`
+          ? tr("ui.routes.bendsTitle", { label: tr(TWIST_KEYS[curvature.label]) })
           : undefined
       }
     >
@@ -169,7 +170,7 @@ function RouteFacts({
         <span
           className="font-semibold"
           data-scenic={scenic.score}
-          title={`Scenic score: ghats and twisty road, and ${scenic.sights} viewpoints, waterfalls, passes, beaches, peaks and forts within 2 km`}
+          title={tr("ui.routes.scenicTitle", { n: scenic.sights })}
         >
           {tr("card.scenic")} <span className="tabular font-mono">{scenic.score}</span>
           <span className="text-stone-500 dark:text-stone-400">/10</span>
@@ -215,6 +216,14 @@ function RouteFacts({
     </span>
   );
 }
+
+/** The twist label (stored in English on the route) in the screen's language. */
+const TWIST_KEYS = {
+  Straight: "ui.routes.straight",
+  "Some bends": "ui.routes.someBends",
+  Twisty: "ui.routes.twisty",
+  "Very twisty": "ui.routes.veryTwisty",
+} as const satisfies Record<TwistLabel, MessageKey>;
 
 function HairpinIcon() {
   return (

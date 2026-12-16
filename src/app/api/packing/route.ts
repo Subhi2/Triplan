@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { packingRequestSchema } from "@/lib/packing";
 import { packingFor } from "@/server/services/packingService";
+import { errorText } from "@/server/errorText";
 
 /**
  * POST { placeIds, month, destination } -> { items: PackingItem[] }
@@ -11,7 +12,7 @@ export async function POST(request: Request) {
   const parsed = packingRequestSchema.safeParse(await request.json().catch(() => undefined));
   if (!parsed.success) {
     return Response.json(
-      { error: "Invalid request", issues: z.flattenError(parsed.error) },
+      { error: await errorText("e.invalidRequest"), issues: z.flattenError(parsed.error) },
       { status: 400 },
     );
   }
@@ -20,6 +21,6 @@ export async function POST(request: Request) {
     return Response.json({ items: await packingFor(placeIds, month, destination) });
   } catch (err) {
     console.error("POST /api/packing failed", err);
-    return Response.json({ error: "Could not make the list" }, { status: 500 });
+    return Response.json({ error: await errorText("e.packingFailed") }, { status: 500 });
   }
 }

@@ -279,6 +279,17 @@ export function estimateBasis(category: string, zone: ClimateZone): string {
   return `Typical for ${plural} in ${CLIMATE[zone].label}`;
 }
 
+/**
+ * The climate zone an estimate's basis names, for saying it in the reader's language; null when
+ * the basis is not one of ours for this category.
+ */
+export function basisZone(category: string, basis: string): ClimateZone | null {
+  return (
+    (Object.keys(CLIMATE) as ClimateZone[]).find((z) => estimateBasis(category, z) === basis) ??
+    null
+  );
+}
+
 export interface GuideEstimate {
   guide: PlaceGuide;
   carry: CarryEntry[];

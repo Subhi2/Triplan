@@ -7,6 +7,8 @@ import {
   Map,
 } from "@vis.gl/react-google-maps";
 import { useEffect, useState } from "react";
+import { useLang, useT } from "@/components/i18n/LangProvider";
+import { SAFETY_KIND_KEYS } from "@/components/route/SafetyStops";
 import { useMediaQuery } from "@/components/ui/useMediaQuery";
 import { GOOGLE_MAP_ID, GOOGLE_MAPS_BROWSER_KEY } from "@/lib/google";
 import { CursorDot } from "../CursorDot";
@@ -48,9 +50,11 @@ export function GoogleMapView(props: MapViewProps) {
   const coarsePointer = useMediaQuery("(pointer: coarse)");
   const bottomInset = props.bottomInset ?? 0;
   const scheme = useMapScheme();
+  // Map labels and controls in the rider's language (G12); a language change reloads the page.
+  const lang = useLang();
 
   return (
-    <APIProvider apiKey={GOOGLE_MAPS_BROWSER_KEY} language="en" region="IN">
+    <APIProvider apiKey={GOOGLE_MAPS_BROWSER_KEY} language={lang} region="IN">
       {/* The map ends where the sheet begins, so Google's logo and terms stay in view (they
           must not be covered). */}
       <div className="w-full" style={{ height: `calc(100% - ${bottomInset}px)` }}>
@@ -86,6 +90,7 @@ export function GoogleMapView(props: MapViewProps) {
 
 function MapContents(props: MapViewProps) {
   useGoogleFraming(props);
+  const t = useT();
   const highlightIds = [props.activePlaceId, props.hoverPlaceId].filter((x): x is string => !!x);
 
   return (
@@ -125,7 +130,7 @@ function MapContents(props: MapViewProps) {
         <AdvancedMarker
           position={{ lng: props.me.location[0], lat: props.me.location[1] }}
           anchorPoint={AdvancedMarkerAnchorPoint.CENTER}
-          title="You are here"
+          title={t("ui.youAreHere")}
           zIndex={3000}
         >
           <MeDot headingDeg={props.me.headingDeg} />
@@ -136,7 +141,7 @@ function MapContents(props: MapViewProps) {
           key={p.id}
           position={{ lng: p.location[0], lat: p.location[1] }}
           anchorPoint={AdvancedMarkerAnchorPoint.CENTER}
-          title={p.name ?? SAFETY_STYLE[p.kind].one}
+          title={p.name ?? t(SAFETY_KIND_KEYS[p.kind][0])}
           zIndex={1500}
         >
           <span

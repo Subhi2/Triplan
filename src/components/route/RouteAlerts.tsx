@@ -1,12 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import { fillParts } from "@/components/i18n/fillParts";
+import { useT } from "@/components/i18n/LangProvider";
 import { alertLine, alertTone, type RouteAlert } from "@/lib/alerts";
+import { useAlertWords } from "./useAlertWords";
 
 const TONE = {
   bad: "border-ghat bg-marigold-tint text-stone-900 dark:bg-orange-950 dark:text-orange-50",
   warn: "border-marigold bg-marigold-tint text-stone-900 dark:bg-amber-950 dark:text-amber-50",
-  muted: "border-stone-300 dark:border-stone-700 bg-stone-100 text-stone-900 dark:bg-stone-800 dark:text-stone-100",
+  muted:
+    "border-stone-300 dark:border-stone-700 bg-stone-100 text-stone-900 dark:bg-stone-800 dark:text-stone-100",
 } as const;
 
 function WarningIcon() {
@@ -34,13 +38,15 @@ function WarningIcon() {
  * rest behind "+N more" (docs/02, "Alerts on the route"). Nothing at all when there are none.
  */
 export function RouteAlerts({ alerts }: { alerts: RouteAlert[] }) {
+  const t = useT();
+  const { format, words, severity } = useAlertWords();
   const [open, setOpen] = useState(false);
   const worst = alerts[0];
   if (!worst) return null;
   const more = alerts.length - 1;
   return (
     <section
-      aria-label="Official alerts on the route"
+      aria-label={t("ui.alert.onRoute")}
       className={`rounded-xl border px-3 py-2 text-sm ${TONE[alertTone(worst.severity)]}`}
     >
       <button
@@ -51,10 +57,15 @@ export function RouteAlerts({ alerts }: { alerts: RouteAlert[] }) {
       >
         <WarningIcon />
         <span className="min-w-0 flex-1">
-          <span className="font-bold">{worst.severity} alert</span> · {alertLine(worst)}
+          <span className="font-bold">
+            {t("ui.alert.severityAlert", { severity: severity(worst.severity) })}
+          </span>{" "}
+          · {alertLine(worst, format, words)}
         </span>
         <span className="text-brand-dark shrink-0 text-xs font-bold dark:text-teal-300">
-          {more > 0 ? `+${more} more` : open ? "Less" : "More"}
+          {more > 0
+            ? t("ui.alert.more", { n: more })
+            : t(open ? "ui.alert.less" : "ui.alert.moreOne")}
         </span>
       </button>
       {open && (
@@ -63,7 +74,7 @@ export function RouteAlerts({ alerts }: { alerts: RouteAlert[] }) {
             <li key={a.id}>
               <p className="font-medium">{a.headline}</p>
               <p className="text-xs text-stone-700 dark:text-stone-300">
-                {a.severity} · {alertLine(a)}
+                {severity(a.severity)} · {alertLine(a, format, words)}
                 {a.area && ` · ${a.area}`}
               </p>
             </li>
@@ -71,16 +82,18 @@ export function RouteAlerts({ alerts }: { alerts: RouteAlert[] }) {
         </ul>
       )}
       <p className="mt-1 text-xs text-stone-600 dark:text-stone-400">
-        Official alerts in force while you ride, from{" "}
-        <a
-          href="https://sachet.ndma.gov.in/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="underline"
-        >
-          NDMA&apos;s SACHET
-        </a>
-        .
+        {fillParts(t("ui.alert.source"), {
+          link: (
+            <a
+              href="https://sachet.ndma.gov.in/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline"
+            >
+              NDMA&apos;s SACHET
+            </a>
+          ),
+        })}
       </p>
     </section>
   );

@@ -2,20 +2,19 @@ import { z } from "zod";
 import { tripIdSchema, updateTripSchema } from "@/lib/savedTrip";
 import { getTrip, tripEditAccess, updateTrip } from "@/server/services/tripService";
 import { allowWrite } from "@/server/services/writeLimit";
+import { errorText } from "@/server/errorText";
 
 type Context = { params: Promise<{ id: string }> };
 
-const notFound = () => Response.json({ error: "Trip not found" }, { status: 404 });
-const tooMany = () =>
+const notFound = async () =>
+  Response.json({ error: await errorText("e.tripNotFound") }, { status: 404 });
+const tooMany = async () =>
   Response.json(
-    { error: "Too many trip changes from here. Try again in an hour." },
+    { error: await errorText("e.tooManyTripChanges") },
     { status: 429, headers: { "Retry-After": "3600" } },
   );
-const notYours = (status: 401 | 403) =>
-  Response.json(
-    { error: "Only the device that saved this trip can change it. Save a copy instead." },
-    { status },
-  );
+const notYours = async (status: 401 | 403) =>
+  Response.json({ error: await errorText("e.notYourTrip") }, { status });
 
 /** GET -> { trip: SavedTrip } */
 export async function GET(_request: Request, { params }: Context) {
@@ -26,7 +25,7 @@ export async function GET(_request: Request, { params }: Context) {
     return trip ? Response.json({ trip }) : notFound();
   } catch (err) {
     console.error("GET /api/trips/[id] failed", err);
-    return Response.json({ error: "Could not load the trip" }, { status: 500 });
+    return Response.json({ error: await errorText("e.loadTripFailed") }, { status: 500 });
   }
 }
 
@@ -41,7 +40,7 @@ export async function PATCH(request: Request, { params }: Context) {
   const parsed = updateTripSchema.safeParse(body);
   if (!parsed.success) {
     return Response.json(
-      { error: "Invalid update", issues: z.flattenError(parsed.error) },
+      { error: await errorText("e.invalidUpdate"), issues: z.flattenError(parsed.error) },
       { status: 400 },
     );
   }
@@ -57,6 +56,6 @@ export async function PATCH(request: Request, { params }: Context) {
     return trip ? Response.json({ trip }) : notFound();
   } catch (err) {
     console.error("PATCH /api/trips/[id] failed", err);
-    return Response.json({ error: "Could not update the trip" }, { status: 500 });
+    return Response.json({ error: await errorText("e.updateTripFailed") }, { status: 500 });
   }
 }

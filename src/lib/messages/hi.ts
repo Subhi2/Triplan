@@ -3,6 +3,8 @@ import { hi as placeHi } from "./pages/place/hi";
 import { hi as ridesHi } from "./pages/rides/hi";
 import { hi as communityHi } from "./pages/community/hi";
 import { hi as infoHi } from "./pages/info/hi";
+import { hi as uiHi } from "./pages/ui/hi";
+import { hi as errorsHi } from "./pages/errors/hi";
 
 /** Hindi: a first draft written by AI, not yet checked by a native speaker (G12). */
 export const hi: Partial<Messages> = {
@@ -591,4 +593,6 @@ export const hi: Partial<Messages> = {
   ...ridesHi,
   ...communityHi,
   ...infoHi,
+  ...uiHi,
+  ...errorsHi,
 };

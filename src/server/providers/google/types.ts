@@ -1,3 +1,4 @@
+import type { Lang } from "@/lib/langs";
 import type { GoogleGapFill } from "@/lib/googleGap";
 
 /** Place Details fields we ask for, grouped by the gap they fill (docs/02, "Google Maps Platform"). */
@@ -14,7 +15,8 @@ export interface GooglePlacesProvider {
    * knows the id. Photos only: Place Details Essentials (IDs only), free; with reviews:
    * Enterprise + Atmosphere.
    */
-  details(placeId: string, gaps: GoogleGap[]): Promise<GoogleGapFill | null>;
+  /** `lang`: the rider's language for reviews and their dates (G12); English when left out. */
+  details(placeId: string, gaps: GoogleGap[], lang?: Lang): Promise<GoogleGapFill | null>;
   /** A short-lived URL of a photo (`photos[].name` from details), at most `maxWidthPx` wide. */
   photoUri(photoName: string, maxWidthPx: number): Promise<string>;
 }

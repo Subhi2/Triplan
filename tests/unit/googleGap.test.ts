@@ -79,7 +79,7 @@ describe("getGoogleGapFill", () => {
   it("asks for photos alone (free) when only photos are missing", async () => {
     execute.mockResolvedValueOnce([row({ own_reviews: 4 })]);
     await getGoogleGapFill("manjarabad-fort");
-    expect(google.details).toHaveBeenCalledWith("ChIJfort", ["photos"]);
+    expect(google.details).toHaveBeenCalledWith("ChIJfort", ["photos"], "en");
     expect(takeGoogleBudget.mock.calls).toEqual([["ids"]]);
   });
 
@@ -87,7 +87,7 @@ describe("getGoogleGapFill", () => {
     execute.mockResolvedValueOnce([row()]);
     const result = await getGoogleGapFill("manjarabad-fort");
     expect(google.details).toHaveBeenCalledTimes(1);
-    expect(google.details).toHaveBeenCalledWith("ChIJfort", ["photos", "reviews"]);
+    expect(google.details).toHaveBeenCalledWith("ChIJfort", ["photos", "reviews"], "en");
     expect(takeGoogleBudget.mock.calls).toEqual([["details_atmosphere"]]);
     expect(result?.fill?.photos).toHaveLength(5);
   });
@@ -96,7 +96,7 @@ describe("getGoogleGapFill", () => {
     execute.mockResolvedValueOnce([row()]);
     takeGoogleBudget.mockImplementation(async (sku: string) => sku !== "details_atmosphere");
     await getGoogleGapFill("manjarabad-fort");
-    expect(google.details).toHaveBeenCalledWith("ChIJfort", ["photos"]);
+    expect(google.details).toHaveBeenCalledWith("ChIJfort", ["photos"], "en");
   });
 
   it("makes no call when the day's budget is used up", async () => {

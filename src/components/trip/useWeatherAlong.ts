@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useT } from "@/components/i18n/LangProvider";
 import { ROUTE_ID_PATTERN } from "@/lib/places";
 import type { RouteOption } from "@/lib/trip";
 import type { WeatherPoint } from "@/lib/weather";
@@ -16,6 +17,7 @@ export type WeatherState =
  * geometry if the server no longer has the route cached.
  */
 export function useWeatherAlong(route: RouteOption, departAt: Date | null): WeatherState {
+  const t = useT();
   const [state, setState] = useState<WeatherState>({ status: "idle" });
   const at = departAt?.toISOString() ?? null;
 
@@ -44,7 +46,7 @@ export function useWeatherAlong(route: RouteOption, departAt: Date | null): Weat
         if (ctrl.signal.aborted) return;
         setState({
           status: "error",
-          message: err instanceof Error ? err.message : "Could not load the weather",
+          message: err instanceof Error ? err.message : t("e.weatherFailed"),
         });
       });
     }, 500);
@@ -52,7 +54,7 @@ export function useWeatherAlong(route: RouteOption, departAt: Date | null): Weat
       clearTimeout(timer);
       ctrl.abort();
     };
-  }, [route, at]);
+  }, [route, at, t]);
 
   return state;
 }

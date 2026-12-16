@@ -48,7 +48,7 @@ import {
 import { defaultDeparture, fromDateTimeLocal } from "@/lib/rideCheck";
 import type { SafetyKind } from "@/lib/safety";
 import { ridePlannerUrl, type RidePhoto, type RideSummary } from "@/lib/rides";
-import { tripHeadline } from "@/lib/site";
+import { SITE_NAME, tripHeadline } from "@/lib/site";
 import { planSunsetStops } from "@/lib/sunset";
 import { trackEvent } from "@/lib/track";
 import type { SavedTrip, TripPlan } from "@/lib/savedTrip";
@@ -68,6 +68,7 @@ import { PackingList } from "./PackingList";
 import { useSharedIntake } from "./useSharedIntake";
 import { AfterTheRide } from "./AfterTheRide";
 import { AskRoute } from "./AskRoute";
+import { fillParts } from "@/components/i18n/fillParts";
 import { useT } from "@/components/i18n/LangProvider";
 import { LogThisRide } from "./LogThisRide";
 import { askForReviews, placesAtStops } from "@/lib/afterRide";
@@ -306,10 +307,10 @@ export function Planner({
 
   function openRide(route: RouteOption, name: string | null) {
     const coords = route.geometry.coordinates as LngLat[];
-    const label = name ?? "your ride";
+    const label = name ?? t("ui.planner.yourRide");
     const next = [
-      draft({ label: `Start of ${label}`, location: coords[0]! }),
-      draft({ label: `End of ${label}`, location: coords.at(-1)! }),
+      draft({ label: t("ui.planner.startOf", { label }), location: coords[0]! }),
+      draft({ label: t("ui.planner.endOf", { label }), location: coords.at(-1)! }),
     ];
     setUploaded({
       route: name ? { ...route, viaLabel: name } : route,
@@ -374,7 +375,7 @@ export function Planner({
         if (ctrl.signal.aborted) return;
         setRouteState({
           status: "error",
-          message: err instanceof Error ? err.message : "Routing failed",
+          message: err instanceof Error ? err.message : t("e.routingFailed"),
         });
       });
     return () => ctrl.abort();
@@ -835,7 +836,11 @@ export function Planner({
 
   const routeCards = (
     <>
-      <section aria-label="Routes" aria-live="polite" aria-busy={routeState.status === "loading"}>
+      <section
+        aria-label={t("ui.planner.routes")}
+        aria-live="polite"
+        aria-busy={routeState.status === "loading"}
+      >
         {routeState.status === "idle" && (
           <p className="text-sm text-stone-600 dark:text-stone-400">{t("planner.chooseStops")}</p>
         )}
@@ -877,20 +882,22 @@ export function Planner({
       </section>
       {gpxFamousRide && (
         // The bucket list brings its own card, so this heads it rather than boxing it in another.
-        <section aria-label="Famous ride" className="mt-3 flex flex-col gap-2">
+        <section aria-label={t("ui.planner.famousRide")} className="mt-3 flex flex-col gap-2">
           <div>
             <p className="font-display text-lg font-bold tracking-tight">
-              You rode {gpxFamousRide.title}
+              {t("ui.planner.youRode", { title: gpxFamousRide.title })}
             </p>
             <p className="text-sm text-stone-600 dark:text-stone-400">
-              This ride follows one of the{" "}
-              <Link
-                href={`/rides/${gpxFamousRide.slug}`}
-                className="text-brand-dark font-bold underline dark:text-teal-300"
-              >
-                famous rides
-              </Link>
-              . Tick it off your bucket list.
+              {fillParts(t("ui.planner.followsFamous"), {
+                link: (
+                  <Link
+                    href={`/rides/${gpxFamousRide.slug}`}
+                    className="text-brand-dark font-bold underline dark:text-teal-300"
+                  >
+                    {t("ui.planner.famousRides")}
+                  </Link>
+                ),
+              })}
             </p>
           </div>
           <MarkRide rideSlug={gpxFamousRide.slug} />
@@ -1023,9 +1030,7 @@ export function Planner({
       )}
       {packOpen ? (
         <p role="status" className="text-sm text-stone-600 dark:text-stone-400">
-          {pack.tiles > 0
-            ? "Opened from the copy saved on this phone. Places, safety stops and the map are as they were when saved."
-            : "Your last trip, kept on this phone without its map. Save a trip for offline to keep the map too."}
+          {t(pack.tiles > 0 ? "ui.planner.packOpened" : "ui.planner.lastTripNoMap")}
         </p>
       ) : (
         <SavePack
@@ -1042,7 +1047,7 @@ export function Planner({
         />
       )}
       {rideTogetherEnabled && !packOpen && (
-        <section aria-label="Ride together" className="flex flex-col gap-1">
+        <section aria-label={t("planner.rideTogether")} className="flex flex-col gap-1">
           <button
             type="button"
             onClick={() =>
@@ -1386,7 +1391,7 @@ export function Planner({
                 href="/about"
                 className="inline-flex min-h-11 items-center underline md:min-h-0"
               >
-                About Triplan
+                {t("foot.about", { name: SITE_NAME })}
               </Link>
             </p>
           </>
@@ -1397,7 +1402,7 @@ export function Planner({
 
       {secondColumn && (
         <aside
-          aria-label={placePanel ? "Place" : "Places along the road"}
+          aria-label={t(placePanel ? "ui.planner.place" : "ui.planner.placesAlong")}
           className="relative w-[26rem] shrink-0 [scrollbar-gutter:stable] overflow-y-auto border-r border-stone-200 bg-(--surface) px-(--panel-px) pt-6 pb-(--panel-pb) [--panel-pb:1.5rem] [--panel-px:1rem] dark:border-stone-800"
         >
           {secondColumn}
@@ -1436,7 +1441,7 @@ export function Planner({
 
       {!isDesktop && (
         <BottomSheet
-          label="Routes and places"
+          label={t("ui.planner.sheet")}
           snap={sheetSnap}
           onSnapChange={setSheetSnap}
           hidden={!sheetShown}
@@ -1511,7 +1516,7 @@ function StepBar() {
   return (
     <nav
       ref={bar}
-      aria-label="Steps"
+      aria-label={t("ui.planner.steps")}
       className="panel-bleed sticky top-0 z-10 flex gap-1 bg-(--surface) py-2 shadow-[0_1px_0_var(--color-stone-200)] dark:shadow-[0_1px_0_var(--color-stone-800)]"
     >
       {STEPS.map((st, i) => {

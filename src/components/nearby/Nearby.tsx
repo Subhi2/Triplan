@@ -1,6 +1,7 @@
 "use client";
 
-import { useT } from "@/components/i18n/LangProvider";
+import { useLang, useT } from "@/components/i18n/LangProvider";
+import { localeOf } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/i18n";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -19,7 +20,6 @@ import { useMediaQuery } from "@/components/ui/useMediaQuery";
 import { roundLngLat3, type LngLat } from "@/lib/geo";
 import {
   fetchNearTown,
-  myLocationLabel,
   NEARBY_TOP,
   nearbyRank,
   parseNearbyUrl,
@@ -57,14 +57,10 @@ type OriginSource = "gps" | "place" | "map";
  * The Near me screen: well-known places the rider can reach from where they are (or from a typed
  * place, or a spot on the map) within a time on the road. See "Nearby search" in docs/02.
  */
-const savedTime = new Intl.DateTimeFormat(undefined, {
-  weekday: "short",
-  hour: "numeric",
-  minute: "2-digit",
-});
 
 export function Nearby() {
   const t = useT();
+  const lang = useLang();
   const searchParams = useSearchParams();
   const [initial] = useState(() => parseNearbyUrl(new URLSearchParams(searchParams.toString())));
   const [origin, setOrigin] = useState<NearbyOrigin | null>(initial.at);
@@ -216,7 +212,12 @@ export function Nearby() {
             onClick={() => trackEvent("ride_there")}
             href={rideThereHref(
               {
-                label: source === "gps" ? myLocationLabel(gpsTown) : (originName ?? "Start"),
+                label:
+                  source === "gps"
+                    ? gpsTown
+                      ? t("ui.nearTown", { town: gpsTown })
+                      : t("ui.myLocation")
+                    : (originName ?? t("trip.start")),
                 location: origin.location,
               },
               openPlace,
@@ -294,7 +295,13 @@ export function Nearby() {
               role="status"
               className="bg-marigold-tint rounded-xl px-3 py-2 text-sm text-stone-800 dark:bg-amber-950 dark:text-amber-100"
             >
-              {t("near.offline", { time: savedTime.format(new Date(nearby.savedAt)) })}
+              {t("near.offline", {
+                time: new Intl.DateTimeFormat(lang === "en" ? undefined : localeOf(lang), {
+                  weekday: "short",
+                  hour: "numeric",
+                  minute: "2-digit",
+                }).format(new Date(nearby.savedAt)),
+              })}
             </p>
           )}
           {roadTimes === "straight" && (
@@ -439,7 +446,7 @@ export function Nearby() {
           <div className="flex min-w-0 items-center gap-1">
             <Link
               href={`/?v=${vehicle}`}
-              aria-label={`Back to the ${SITE_NAME} planner`}
+              aria-label={t("ui.backToPlanner", { name: SITE_NAME })}
               className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800"
             >
               <svg
@@ -467,7 +474,7 @@ export function Nearby() {
               )}
             </div>
           </div>
-          <nav aria-label="Main" className="shrink-0">
+          <nav aria-label={t("ui.mainNav")} className="shrink-0">
             <div className="flex items-center gap-1">
               <ThemeToggle />
               <SiteMenu current="/nearby" showTheme={false} />

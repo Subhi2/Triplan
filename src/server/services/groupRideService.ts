@@ -136,9 +136,9 @@ const point = (p: LngLat | null) =>
 /** Checks a start time: in the future and not more than MAX_DAYS_AHEAD away. */
 function checkStart(startsAt: string, now: Date) {
   const t = new Date(startsAt).getTime();
-  if (t <= now.getTime()) throw new CommunityError("Pick a start time in the future.", 400);
+  if (t <= now.getTime()) throw new CommunityError("e.grp.future", 400);
   if (t > now.getTime() + MAX_DAYS_AHEAD * 24 * 60 * 60_000) {
-    throw new CommunityError(`Rides can be put up at most ${MAX_DAYS_AHEAD} days ahead.`, 400);
+    throw new CommunityError("e.grp.daysAhead", 400, { n: MAX_DAYS_AHEAD });
   }
 }
 
@@ -152,19 +152,19 @@ export async function createGroupRide(
   if (input.clubId) {
     const seat = await clubSeat(input.clubId, riderId);
     if (!canClub(seat, "host_ride")) {
-      throw new CommunityError("Only the club's owner and admins can host its rides.", 403);
+      throw new CommunityError("e.grp.adminsHost", 403);
     }
   }
   return getDb().transaction(async (tx) => {
     const [trip] = await tx.execute<{ id: string }>(
       sql`SELECT id FROM trip WHERE id = ${input.tripId}`,
     );
-    if (!trip) throw new CommunityError("Trip not found", 404);
+    if (!trip) throw new CommunityError("e.tripNotFound", 404);
     const [hosted] = await tx.execute<{ n: number }>(sql`
       SELECT count(*)::int AS n FROM group_ride_member m JOIN group_ride g ON g.id = m.ride_id
       WHERE m.rider_id = ${riderId} AND m.role = 'host' AND NOT g.cancelled AND g.starts_at > now()`);
     if ((hosted?.n ?? 0) >= MAX_UPCOMING_HOSTED) {
-      throw new CommunityError(`You can host up to ${MAX_UPCOMING_HOSTED} upcoming rides.`, 409);
+      throw new CommunityError("e.grp.maxHosted", 409, { n: MAX_UPCOMING_HOSTED });
     }
     const [row] = await tx.execute<{ id: string }>(sql`
       INSERT INTO group_ride (club_id, trip_id, title, about, starts_at, meet_label, meet_note,
@@ -311,7 +311,7 @@ async function lockSeats(tx: Tx, rideId: string) {
   }>(sql`
     SELECT seats, join_policy, visibility, club_id, needs, cancelled, starts_at
     FROM group_ride WHERE id = ${rideId} FOR UPDATE`);
-  if (!ride) throw new CommunityError("Ride not found", 404);
+  if (!ride) throw new CommunityError("e.rideNotFound", 404);
   const holders = await tx.execute<{
     rider_id: string;
     role: RideRole;
@@ -356,20 +356,19 @@ export async function requestToJoin(
 ): Promise<RideStatus> {
   return getDb().transaction(async (tx) => {
     const { ride, rows } = await lockSeats(tx, rideId);
-    if (ride.cancelled) throw new CommunityError("This ride is called off.", 409);
-    if (new Date(iso(ride.starts_at)) <= now)
-      throw new CommunityError("This ride has started.", 409);
+    if (ride.cancelled) throw new CommunityError("e.grp.calledOff", 409);
+    if (new Date(iso(ride.starts_at)) <= now) throw new CommunityError("e.grp.started", 409);
     if (ride.visibility === "club") {
       const seat = await clubSeatTx(tx, ride.club_id!, riderId);
       if (seat?.status !== "active") {
-        throw new CommunityError("This ride is for the club's members.", 403);
+        throw new CommunityError("e.grp.membersOnly", 403);
       }
     }
     if (input.pillion && !ride.needs.includes("pillion_ok")) {
-      throw new CommunityError("This ride does not take pillions.", 400);
+      throw new CommunityError("e.grp.noPillions", 400);
     }
     const mine = rows.find((r) => r.riderId === riderId);
-    if (mine?.status === "removed") throw new CommunityError("You can't join this ride.", 403);
+    if (mine?.status === "removed") throw new CommunityError("e.grp.cantJoin", 403);
     if (mine && ["pending", "approved", "waitlist"].includes(mine.status)) return mine.status;
     const want = input.pillion ? 2 : 1;
     const status = newRequestStatus(
@@ -400,7 +399,7 @@ export async function leaveRide(rideId: string, riderId: string): Promise<void> 
     const [seat] = await tx.execute<{ role: RideRole; status: RideStatus }>(sql`
       SELECT role, status FROM group_ride_member WHERE ride_id = ${rideId} AND rider_id = ${riderId}`);
     if (!seat) return;
-    if (seat.role === "host") throw new CommunityError("Call the ride off instead.", 409);
+    if (seat.role === "host") throw new CommunityError("e.grp.callOffInstead", 409);
     if (!["pending", "approved", "waitlist"].includes(seat.status)) return;
     await tx.execute(sql`
       UPDATE group_ride_member SET status = 'left', role = 'rider', decided_at = now()
@@ -420,9 +419,9 @@ export async function actOnRideMember(
     const { ride, rows } = await lockSeats(tx, rideId);
     const actor = rows.find((r) => r.riderId === actorId) ?? null;
     const target = rows.find((r) => r.riderId === targetId);
-    if (!target) throw new CommunityError("Not a rider or request on this ride", 404);
+    if (!target) throw new CommunityError("e.grp.noSuchRider", 404);
     if (!canActOnRideMember(actor, target, actorId === targetId)) {
-      throw new CommunityError("You can't do that on this ride.", 403);
+      throw new CommunityError("e.grp.cantDo", 403);
     }
     const set = (fields: SQL) =>
       tx.execute(sql`
@@ -432,23 +431,23 @@ export async function actOnRideMember(
     switch (action) {
       case "approve": {
         if (!["pending", "waitlist"].includes(target.status)) {
-          throw new CommunityError("No request to approve", 409);
+          throw new CommunityError("e.noRequestToApprove", 409);
         }
         if (target.seatsTaken > seatsLeft(ride.seats, rows)) {
-          throw new CommunityError("No seats left. Add seats or waitlist them.", 409);
+          throw new CommunityError("e.grp.noSeats", 409);
         }
         await set(sql`status = 'approved'`);
         return;
       }
       case "waitlist":
         if (!["pending", "approved"].includes(target.status)) {
-          throw new CommunityError("Only requests and riders go on the waitlist", 409);
+          throw new CommunityError("e.grp.waitlistOnly", 409);
         }
         await set(sql`status = 'waitlist', role = 'rider'`);
         break;
       case "decline":
         if (!["pending", "waitlist"].includes(target.status)) {
-          throw new CommunityError("No request to decline", 409);
+          throw new CommunityError("e.grp.noRequestDecline", 409);
         }
         await set(sql`status = 'declined'`);
         return;
@@ -458,9 +457,9 @@ export async function actOnRideMember(
       case "make_cohost":
       case "make_rider":
         if (!canRide(actor, "set_cohosts")) {
-          throw new CommunityError("Only the host can pick co-hosts.", 403);
+          throw new CommunityError("e.grp.hostCohosts", 403);
         }
-        if (!wasIn) throw new CommunityError("Only riders on the ride can be co-hosts", 409);
+        if (!wasIn) throw new CommunityError("e.grp.cohostRiders", 409);
         await set(sql`role = ${action === "make_cohost" ? "cohost" : "rider"}`);
         return;
     }
@@ -476,10 +475,9 @@ export async function updateGroupRide(
   now = new Date(),
 ): Promise<void> {
   const seat = await rideSeat(rideId, riderId);
-  if (!canRide(seat, "edit"))
-    throw new CommunityError("Only the host and co-hosts can change the ride.", 403);
+  if (!canRide(seat, "edit")) throw new CommunityError("e.grp.hostsChange", 403);
   if (update.cancelled !== undefined && !canRide(seat, "cancel")) {
-    throw new CommunityError("Only the host can call the ride off.", 403);
+    throw new CommunityError("e.grp.hostCallOff", 403);
   }
   if (update.startsAt) checkStart(update.startsAt, now);
   const set: SQL[] = [];

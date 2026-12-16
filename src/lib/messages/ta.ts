@@ -3,6 +3,8 @@ import { ta as placeTa } from "./pages/place/ta";
 import { ta as ridesTa } from "./pages/rides/ta";
 import { ta as communityTa } from "./pages/community/ta";
 import { ta as infoTa } from "./pages/info/ta";
+import { ta as uiTa } from "./pages/ui/ta";
+import { ta as errorsTa } from "./pages/errors/ta";
 
 /** Tamil: a first draft written by AI, not yet checked by a native speaker (G12). */
 export const ta: Partial<Messages> = {
@@ -608,4 +610,6 @@ export const ta: Partial<Messages> = {
   ...ridesTa,
   ...communityTa,
   ...infoTa,
+  ...uiTa,
+  ...errorsTa,
 };

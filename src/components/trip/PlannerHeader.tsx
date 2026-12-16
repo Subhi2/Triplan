@@ -7,6 +7,7 @@ import { SiteMenu } from "@/components/site/SiteMenu";
 import { SITE_LINKS } from "@/components/site/siteLinks";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { SITE_NAME } from "@/lib/site";
+import { translate, type MessageKey } from "@/lib/i18n";
 import type { CorridorKm, Vehicle } from "@/lib/trip";
 
 interface Props {
@@ -55,12 +56,13 @@ export function PlannerHeader({
             <span aria-hidden className="shrink-0 px-1">
               →
             </span>
-            <span className="sr-only"> to </span>
+            <span className="sr-only"> {t("ui.header.to")} </span>
             <span className="max-w-[65%] shrink-0 truncate">{shortPlace(toLabel)}</span>
           </p>
           <p className="text-xs text-stone-600 dark:text-stone-400">
-            {vehicle === "bike" ? "Bike" : "Car"} · within {corridorKm} km
-            {viaLabels.length > 0 && ` · ${viaLine(viaLabels)}`}
+            {t(vehicle === "bike" ? "trip.bike" : "trip.car")} ·{" "}
+            {t("planner.withinKm", { n: corridorKm })}
+            {viaLabels.length > 0 && ` · ${viaLine(viaLabels, t)}`}
           </p>
         </div>
       ) : (
@@ -117,8 +119,14 @@ export function shortPlace(label: string): string {
 }
 
 /** "via Sakleshpur", "via Hassan, Sakleshpur", or "via 3 towns" when there are more. */
-export function viaLine(labels: string[]): string {
+export function viaLine(
+  labels: string[],
+  t: (key: MessageKey, vars?: Record<string, string | number>) => string = (key, vars) =>
+    translate("en", key, vars),
+): string {
   const names = labels.map(shortPlace).filter(Boolean);
   if (names.length === 0) return "";
-  return names.length <= 2 ? `via ${names.join(", ")}` : `via ${names.length} towns`;
+  return names.length <= 2
+    ? t("card.via", { towns: names.join(", ") })
+    : t("ui.header.viaTowns", { n: names.length });
 }

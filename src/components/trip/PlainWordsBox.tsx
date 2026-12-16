@@ -5,11 +5,7 @@ import { useState, type FormEvent } from "react";
 import type { LngLat } from "@/lib/geo";
 import { trackEvent } from "@/lib/track";
 
-const EXAMPLES = [
-  "Monsoon waterfalls from Pune, under 120 km",
-  "Weekend ride from Bengaluru to the coffee hills",
-  "Chennai to Puducherry by the coast, by car",
-];
+const EXAMPLES = ["ui.words.ex1", "ui.words.ex2", "ui.words.ex3"] as const;
 
 type State =
   | { status: "idle" }
@@ -85,7 +81,7 @@ export function PlainWordsBox({ near }: { near: LngLat }) {
       </form>
       {state.status === "idle" && (
         <ul className="flex flex-wrap gap-1.5" aria-label={t("words.examples")}>
-          {EXAMPLES.map((ex) => (
+          {EXAMPLES.map((key) => t(key)).map((ex) => (
             <li key={ex}>
               <button
                 type="button"
@@ -105,7 +101,7 @@ export function PlainWordsBox({ near }: { near: LngLat }) {
         {state.status === "done" && (
           <span className="text-brand-dark dark:text-teal-300">
             {state.summary}
-            {state.picked && ` · we picked ${state.picked}`}
+            {state.picked && ` · ${t("ui.words.picked", { what: state.picked })}`}
           </span>
         )}
         {state.status === "error" && (
@@ -114,9 +110,7 @@ export function PlainWordsBox({ near }: { near: LngLat }) {
           </span>
         )}
       </p>
-      <p className="text-xs text-stone-600 dark:text-stone-400">
-        Read by Claude (AI); what you type is not stored.
-      </p>
+      <p className="text-xs text-stone-600 dark:text-stone-400">{t("ui.words.privacy")}</p>
     </section>
   );
 }

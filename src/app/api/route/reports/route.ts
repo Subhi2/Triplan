@@ -3,6 +3,7 @@ import { routeAlertsRequestSchema } from "@/lib/alerts";
 import { reportsAlong } from "@/server/services/riderPostService";
 import { getRouteGeometry } from "@/server/services/routeService";
 import { allowRequestOrOpen, REQUEST_LIMITS } from "@/server/services/writeLimit";
+import { errorText } from "@/server/errorText";
 
 /** Reports this close to the line count as on the route. */
 const REPORT_CORRIDOR_M = 500;
@@ -16,13 +17,13 @@ export async function POST(request: Request) {
   const parsed = routeAlertsRequestSchema.safeParse(await request.json().catch(() => undefined));
   if (!parsed.success) {
     return Response.json(
-      { error: "Invalid request", issues: z.flattenError(parsed.error) },
+      { error: await errorText("e.invalidRequest"), issues: z.flattenError(parsed.error) },
       { status: 400 },
     );
   }
   if (!(await allowRequestOrOpen(request, REQUEST_LIMITS.reports))) {
     return Response.json(
-      { error: "Too many requests from here. Try again in an hour." },
+      { error: await errorText("e.tooManyRequests") },
       { status: 429, headers: { "Retry-After": "3600" } },
     );
   }
@@ -30,12 +31,15 @@ export async function POST(request: Request) {
   try {
     const line = geometry ?? (routeId ? await getRouteGeometry(routeId) : null);
     if (!line) {
-      return Response.json({ error: "Route not found", code: "ROUTE_NOT_FOUND" }, { status: 404 });
+      return Response.json(
+        { error: await errorText("e.routeNotFound"), code: "ROUTE_NOT_FOUND" },
+        { status: 404 },
+      );
     }
     const reports = await reportsAlong(line, REPORT_CORRIDOR_M);
     return Response.json({ reports }, { headers: { "Cache-Control": "private, max-age=60" } });
   } catch (err) {
     console.error("POST /api/route/reports failed", err);
-    return Response.json({ error: "Could not load road reports" }, { status: 500 });
+    return Response.json({ error: await errorText("e.reportsFailed") }, { status: 500 });
   }
 }

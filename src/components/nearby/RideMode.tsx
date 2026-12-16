@@ -5,6 +5,8 @@ import { useEffect, useRef } from "react";
 import { useWakeLock } from "@/components/geo/useWakeLock";
 import { Modal } from "@/components/ui/Modal";
 import { categoryStyle } from "@/lib/categories";
+import type { MessageKey } from "@/lib/i18n";
+import { categoryWords } from "@/lib/placeWords";
 import { isInSeason } from "@/lib/months";
 import { AHEAD_MAX_KM, compassPoint } from "@/lib/rideAhead";
 import { useRideAhead } from "./useRideAhead";
@@ -30,9 +32,9 @@ function TurnArrow({ turnDeg }: { turnDeg: number }) {
   );
 }
 
-function side(turnDeg: number): string {
-  if (Math.abs(turnDeg) < 10) return "straight ahead";
-  return turnDeg > 0 ? "ahead on the right" : "ahead on the left";
+function side(turnDeg: number): MessageKey {
+  if (Math.abs(turnDeg) < 10) return "ui.ride.straightAhead";
+  return turnDeg > 0 ? "ui.ride.onRight" : "ui.ride.onLeft";
 }
 
 /**
@@ -102,11 +104,11 @@ export function RideMode({ month, onStop }: Props) {
         )}
         {on && on.headingDeg !== null && on.loaded && on.ahead.length === 0 && (
           <p className="text-lg text-stone-600 dark:text-stone-400">
-            Nothing well-known in the next {AHEAD_MAX_KM} km this way.
+            {t("ui.ride.nothingAhead", { km: AHEAD_MAX_KM })}
           </p>
         )}
         {on && on.ahead.length > 0 && (
-          <ol aria-label="Places ahead" className="flex flex-col">
+          <ol aria-label={t("ui.placesAhead")} className="flex flex-col">
             {on.ahead.map(({ place, distanceKm, turnDeg }) => {
               const cat = categoryStyle(place.category);
               return (
@@ -124,7 +126,7 @@ export function RideMode({ month, onStop }: Props) {
                         className="h-2.5 w-2.5 rounded-full"
                         style={{ backgroundColor: cat.color }}
                       />
-                      {cat.name} · {side(turnDeg)}
+                      {categoryWords(t, place.category)} · {t(side(turnDeg))}
                       {isInSeason(place.bestMonths, month) && (
                         <span className="bg-brand-tint text-brand-dark rounded-full px-2 text-xs font-bold dark:bg-teal-950 dark:text-teal-200">
                           {t("near.inSeason")}

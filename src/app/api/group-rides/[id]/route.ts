@@ -12,10 +12,11 @@ import {
 import { groupRideView, updateGroupRide } from "@/server/services/groupRideService";
 import { notifyLater, notifyRiders, rideAudience } from "@/server/services/pushService";
 import { allowWrite } from "@/server/services/writeLimit";
+import { errorText } from "@/server/errorText";
 
 type Ctx = { params: Promise<{ id: string }> };
 
-const notFound = () => json({ error: "Ride not found" }, 404);
+const notFound = async () => json({ error: await errorText("e.rideNotFound") }, 404);
 
 /** GET -> GroupRideView: the ride as this viewer may see it (private parts for its riders). */
 export async function GET(_request: Request, { params }: Ctx) {
@@ -38,7 +39,8 @@ export async function PATCH(request: Request, { params }: Ctx) {
   if (!parsed.success) return invalid(parsed.error);
   const me = await requireRider();
   if (me instanceof Response) return me;
-  if (!(await allowWrite(request))) return json({ error: "Too many changes from here" }, 429);
+  if (!(await allowWrite(request)))
+    return json({ error: await errorText("e.tooManyChanges") }, 429);
   try {
     await updateGroupRide(id, me.id, parsed.data.update);
     const { cancelled, startsAt } = parsed.data.update;

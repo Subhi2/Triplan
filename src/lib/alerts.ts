@@ -142,12 +142,29 @@ const until = new Intl.DateTimeFormat(undefined, {
   minute: "2-digit",
 });
 
+/** The words around an alert's own text, in the screen's language (English when left out). */
+export interface AlertLineWords {
+  fromKm: (km: number) => string;
+  fromStart: string;
+  until: (time: string) => string;
+}
+
+const ENGLISH_LINE: AlertLineWords = {
+  fromKm: (km) => `from km ${km}`,
+  fromStart: "from the start",
+  until: (time) => `until ${time}`,
+};
+
 /** "Thunderstorm with Lightning · from km 182 · until Thu 7:35 pm · IMD Bengaluru" */
-export function alertLine(a: RouteAlert, format: Intl.DateTimeFormat = until): string {
+export function alertLine(
+  a: RouteAlert,
+  format: Intl.DateTimeFormat = until,
+  words: AlertLineWords = ENGLISH_LINE,
+): string {
   return [
     a.event,
-    a.kmFromStart >= 1 ? `from km ${Math.round(a.kmFromStart)}` : "from the start",
-    `until ${format.format(new Date(a.expires))}`,
+    a.kmFromStart >= 1 ? words.fromKm(Math.round(a.kmFromStart)) : words.fromStart,
+    words.until(format.format(new Date(a.expires))),
     a.issuer,
   ].join(" · ");
 }

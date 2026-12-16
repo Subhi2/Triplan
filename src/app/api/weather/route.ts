@@ -3,6 +3,7 @@ import { weatherRequestSchema } from "@/lib/weather";
 import { getWeatherProvider } from "@/server/providers/weather";
 import { getRouteGeometry } from "@/server/services/routeService";
 import { weatherAlong } from "@/server/services/weatherService";
+import { errorText } from "@/server/errorText";
 
 /**
  * POST { routeId | geometry, departAt, rideMin } -> { points: WeatherPoint[] }
@@ -14,7 +15,7 @@ export async function POST(request: Request) {
   const parsed = weatherRequestSchema.safeParse(body);
   if (!parsed.success) {
     return Response.json(
-      { error: "Invalid request", issues: z.flattenError(parsed.error) },
+      { error: await errorText("e.invalidRequest"), issues: z.flattenError(parsed.error) },
       { status: 400 },
     );
   }
@@ -23,7 +24,10 @@ export async function POST(request: Request) {
   try {
     const line = geometry ?? (routeId ? await getRouteGeometry(routeId) : null);
     if (!line) {
-      return Response.json({ error: "Route not found", code: "ROUTE_NOT_FOUND" }, { status: 404 });
+      return Response.json(
+        { error: await errorText("e.routeNotFound"), code: "ROUTE_NOT_FOUND" },
+        { status: 404 },
+      );
     }
     const points = await weatherAlong(line, new Date(departAt), rideMin, getWeatherProvider());
     return Response.json(
@@ -33,6 +37,6 @@ export async function POST(request: Request) {
     );
   } catch (err) {
     console.error("POST /api/weather failed", err);
-    return Response.json({ error: "Could not load the weather" }, { status: 502 });
+    return Response.json({ error: await errorText("e.weatherFailed") }, { status: 502 });
   }
 }

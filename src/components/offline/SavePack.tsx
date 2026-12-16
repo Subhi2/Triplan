@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useT } from "@/components/i18n/LangProvider";
 import type { LngLat } from "@/lib/geo";
 import type { PlaceAlong } from "@/lib/places";
 import type { SafetySummary } from "@/lib/safety";
@@ -35,6 +36,7 @@ const mb = (bytes: number) => `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
  */
 export function SavePack(props: Props) {
   const { route } = props;
+  const t = useT();
   const [state, setState] = useState<State>({ status: "checking" });
   const stop = useRef<AbortController | null>(null);
 
@@ -86,7 +88,7 @@ export function SavePack(props: Props) {
     } catch (err) {
       setState({
         status: "error",
-        message: err instanceof PackError ? err.message : "Could not save the trip for offline.",
+        message: err instanceof PackError ? err.message : t("e.pack.saveFailed"),
       });
     }
   }
@@ -99,20 +101,20 @@ export function SavePack(props: Props) {
   const button =
     "inline-flex min-h-11 items-center rounded-full border border-stone-300 px-3 text-sm font-bold hover:border-stone-500 disabled:opacity-60 md:min-h-9 dark:border-stone-600";
   return (
-    <section aria-label="Offline" className="flex flex-col gap-1.5">
+    <section aria-label={t("ui.offline.label")} className="flex flex-col gap-1.5">
       {state.status === "saved" ? (
         <div className="flex flex-wrap items-center gap-2">
           <p role="status" className="text-sm font-bold">
-            Saved for offline · <span className="tabular font-mono">{mb(state.bytes)}</span>
+            {t("ui.offline.saved")} · <span className="tabular font-mono">{mb(state.bytes)}</span>
           </p>
           <button type="button" onClick={remove} className={button}>
-            Delete
+            {t("ui.offline.delete")}
           </button>
         </div>
       ) : state.status === "saving" ? (
         <div className="flex flex-wrap items-center gap-2">
           <p role="status" className="text-sm">
-            Saving the map…{" "}
+            {t("ui.offline.saving")}{" "}
             {state.total > 0 && (
               <span className="tabular font-mono">
                 {state.done} / {state.total}
@@ -120,7 +122,7 @@ export function SavePack(props: Props) {
             )}
           </p>
           <button type="button" onClick={() => stop.current?.abort()} className={button}>
-            Stop
+            {t("ui.offline.stop")}
           </button>
         </div>
       ) : (
@@ -130,7 +132,7 @@ export function SavePack(props: Props) {
           disabled={!props.places}
           className={`${button} self-start`}
         >
-          Save for offline
+          {t("ui.offline.save")}
         </button>
       )}
       {state.status === "error" && (
@@ -138,10 +140,7 @@ export function SavePack(props: Props) {
           {state.message}
         </p>
       )}
-      <p className="text-xs text-stone-600 dark:text-stone-400">
-        The map 5 km either side of the road, the places and the safety stops, for ghats with no
-        signal. Find it later under Trips.
-      </p>
+      <p className="text-xs text-stone-600 dark:text-stone-400">{t("ui.offline.note")}</p>
     </section>
   );
 }

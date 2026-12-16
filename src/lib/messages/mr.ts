@@ -3,6 +3,8 @@ import { mr as placeMr } from "./pages/place/mr";
 import { mr as ridesMr } from "./pages/rides/mr";
 import { mr as communityMr } from "./pages/community/mr";
 import { mr as infoMr } from "./pages/info/mr";
+import { mr as uiMr } from "./pages/ui/mr";
+import { mr as errorsMr } from "./pages/errors/mr";
 
 /** Marathi: a first draft written by AI, not yet checked by a native speaker (G12). */
 export const mr: Partial<Messages> = {
@@ -590,4 +592,6 @@ export const mr: Partial<Messages> = {
   ...ridesMr,
   ...communityMr,
   ...infoMr,
+  ...uiMr,
+  ...errorsMr,
 };

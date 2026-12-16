@@ -7,11 +7,12 @@ import { gatePost } from "@/server/services/postGate";
 import { powPayloadSchema } from "@/server/services/proofOfWork";
 import { notifyLater, notifyRiders, rideAudience } from "@/server/services/pushService";
 import { allowWrite } from "@/server/services/writeLimit";
+import { errorText } from "@/server/errorText";
 
 type Ctx = { params: Promise<{ id: string }> };
 
 const postSchema = z.object({ request: joinRequestSchema, pow: powPayloadSchema });
-const notFound = () => json({ error: "Ride not found" }, 404);
+const notFound = async () => json({ error: await errorText("e.rideNotFound") }, 404);
 
 /**
  * POST { request, pow } -> { status }: asks to join. "approved" on an open ride with seats,
@@ -47,7 +48,8 @@ export async function DELETE(request: Request, { params }: Ctx) {
   if (!z.uuid().safeParse(id).success) return notFound();
   const me = await requireRider();
   if (me instanceof Response) return me;
-  if (!(await allowWrite(request))) return json({ error: "Too many changes from here" }, 429);
+  if (!(await allowWrite(request)))
+    return json({ error: await errorText("e.tooManyChanges") }, 429);
   try {
     await leaveRide(id, me.id);
     return json({ left: true });

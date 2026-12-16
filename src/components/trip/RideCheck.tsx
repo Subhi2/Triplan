@@ -3,12 +3,13 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { usePlacesAlong } from "@/components/place/usePlacesAlong";
 import { AddToCalendar } from "@/components/ui/AddToCalendar";
-import { useT } from "@/components/i18n/LangProvider";
-import type { MessageKey } from "@/lib/i18n";
+import { useLang, useT } from "@/components/i18n/LangProvider";
+import { localeOf, type MessageKey } from "@/lib/i18n";
 import { RoadReportForm } from "@/components/posts/RoadReportForm";
 import type { AlertsState } from "@/components/route/useRouteAlerts";
 import type { RoadReportsState } from "@/components/route/useRoadReports";
 import type { RulesState } from "@/components/route/useRouteRules";
+import { useAlertWords } from "@/components/route/useAlertWords";
 import { alertLine, alertsForRide, alertTone } from "@/lib/alerts";
 import type { BreakPlan } from "@/lib/breaks";
 import { formatDuration } from "@/lib/format";
@@ -28,7 +29,7 @@ import {
   type FuelStation,
 } from "@/lib/rideCheck";
 import type { PlaceAlong } from "@/lib/places";
-import { ROAD_REPORT_LABELS, type RoadReportAlong } from "@/lib/riderPosts";
+import type { RoadReportAlong } from "@/lib/riderPosts";
 import { checkRules, closedHours, SPARE_WARN_MIN, type RuleCheck } from "@/lib/roadRules";
 import type { Gap, TollPlaza } from "@/lib/safety";
 import type { RouteOption, Vehicle } from "@/lib/trip";
@@ -122,24 +123,33 @@ const SUPPLY_WORDS = {
 /** A field's text for a stored number ("" when not set). */
 const numberText = (n: number | null) => (n === null ? "" : String(n));
 
-const time = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
-const dayAndTime = new Intl.DateTimeFormat(undefined, {
-  weekday: "short",
-  hour: "numeric",
-  minute: "2-digit",
-});
+/** Times and dates in the screen's language (the browser's own way in English). */
+function useFormats() {
+  const lang = useLang();
+  return useMemo(() => {
+    const locale = lang === "en" ? undefined : localeOf(lang);
+    return {
+      time: new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }),
+      dayAndTime: new Intl.DateTimeFormat(locale, {
+        weekday: "short",
+        hour: "numeric",
+        minute: "2-digit",
+      }),
+      checkedDate: new Intl.DateTimeFormat(localeOf(lang), {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        timeZone: "Asia/Kolkata",
+      }),
+    };
+  }, [lang]);
+}
 const short = (label: string) => label.split(",")[0]!.trim();
-const checkedDate = new Intl.DateTimeFormat("en-IN", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "Asia/Kolkata",
-});
-const NEEDS: Record<"permit" | "epass" | "fee", string> = {
-  permit: "Permit needed",
-  epass: "E-pass needed",
-  fee: "Fee to pay",
-};
+const NEEDS = {
+  permit: "ui.rc.permitNeeded",
+  epass: "ui.rc.epassNeeded",
+  fee: "ui.rc.feeToPay",
+} as const satisfies Record<"permit" | "epass" | "fee", MessageKey>;
 
 type Tone = "ok" | "warn" | "bad" | "muted";
 const DOT: Record<Tone, string> = {
@@ -196,6 +206,7 @@ function RoadRuleLine({
   departAt: Date;
 }) {
   const tr = useT();
+  const { time, dayAndTime, checkedDate } = useFormats();
   const when = (d: Date) =>
     d.toDateString() === departAt.toDateString() ? time.format(d) : dayAndTime.format(d);
   const hours =
@@ -283,6 +294,8 @@ export function RideCheck({
   postsOpen = false,
 }: Props) {
   const tr = useT();
+  const alertWords = useAlertWords();
+  const { time, dayAndTime } = useFormats();
   // "My bike" (useMyBike keeps it): the fields hold what the rider types, and a value within its
   // limits (or an emptied field) is passed on. Values from outside (the account, a vehicle
   // switch) refill the fields.
@@ -501,7 +514,7 @@ export function RideCheck({
                   {closedRule
                     ? tr("rc.closedAtNight")
                     : neededRule!.verdict.state === "needs"
-                      ? NEEDS[neededRule!.verdict.what]
+                      ? tr(NEEDS[neededRule!.verdict.what])
                       : null}
                 </span>
               )}
@@ -706,7 +719,11 @@ export function RideCheck({
             tone={cost ? "ok" : "muted"}
             title={
               cost
-                ? `${words.cost}: about ${formatRupees(cost.rupees)} for ${Math.round(route.distanceKm)} km`
+                ? tr("ui.rc.costAbout", {
+                    cost: words.cost,
+                    price: formatRupees(cost.rupees),
+                    km: Math.round(route.distanceKm),
+                  })
                 : words.cost
             }
           >
@@ -748,11 +765,13 @@ export function RideCheck({
             </div>
             <p className="text-xs text-stone-600 dark:text-stone-400">
               {cost
-                ? `${cost.litres} ${words.unit}, one way. ${
+                ? `${tr("ui.rc.oneWay", { n: cost.litres, unit: words.unit })} ${tr(
                     myBikeKept === "account"
-                      ? `Kept with your account for your ${vehicle}.`
-                      : "Kept in this trip's link."
-                  }`
+                      ? vehicle === "bike"
+                        ? "ui.rc.keptBike"
+                        : "ui.rc.keptCar"
+                      : "ui.rc.keptLink",
+                  )}`
                 : words.costHint}
             </p>
           </Check>
@@ -781,7 +800,7 @@ export function RideCheck({
               }
             >
               {tolls.length > 0 && (
-                <ol aria-label="Toll plazas on the route" className="space-y-0.5 text-xs">
+                <ol aria-label={tr("ui.rc.tollList")} className="space-y-0.5 text-xs">
                   {tolls.map((t) => (
                     <li key={t.id}>
                       <span className="tabular font-mono">km {Math.round(t.kmFromStart)}</span> ·{" "}
@@ -860,7 +879,7 @@ export function RideCheck({
               }
             >
               {breaks.stops.length > 0 && (
-                <ul aria-label="Suggested breaks" className="space-y-1">
+                <ul aria-label={tr("ui.rc.breakList")} className="space-y-1">
                   {breaks.stops.map((b) => {
                     const on = pickedIds?.has(b.place.id) ?? false;
                     return (
@@ -1010,18 +1029,16 @@ export function RideCheck({
                 rideAlerts.length === 0
                   ? tr("rc.alertsNone")
                   : rideAlerts.length === 1
-                    ? `Official alert: ${rideAlerts[0]!.event.toLowerCase()} on the way`
+                    ? tr("ui.alert.oneOnWay", { event: rideAlerts[0]!.event.toLowerCase() })
                     : tr("rc.alertsMany", { n: rideAlerts.length })
               }
             >
               {rideAlerts.length > 0 && (
-                <ol
-                  aria-label="Official alerts while you ride"
-                  className="mt-1 space-y-0.5 text-xs"
-                >
+                <ol aria-label={tr("ui.alert.whileYouRide")} className="mt-1 space-y-0.5 text-xs">
                   {rideAlerts.map((a) => (
                     <li key={a.id}>
-                      <span className="font-medium">{a.severity}</span> · {alertLine(a)}
+                      <span className="font-medium">{alertWords.severity(a.severity)}</span> ·{" "}
+                      {alertLine(a, alertWords.format, alertWords.words)}
                     </li>
                   ))}
                 </ol>
@@ -1058,14 +1075,15 @@ export function RideCheck({
 /** Blockages make the line amber; potholes and diversions are worth knowing but no reason to wait. */
 const BLOCKING = new Set(["closed", "landslide", "flooded"]);
 
-const ago = (iso: string, now: number) => {
-  const h = Math.max(0, Math.round((now - Date.parse(iso)) / 3_600_000));
-  return h < 1 ? "under an hour ago" : `${h} h ago`;
-};
-
-function reportLine(r: RoadReportAlong, now: number) {
-  const by = r.nickname ? ` by ${r.nickname}` : "";
-  return `${ROAD_REPORT_LABELS[r.kind]} at km ${Math.round(r.kmFromStart)}, reported ${ago(r.createdAt, now)}${by}`;
+function reportLine(r: RoadReportAlong, now: number, tr: ReturnType<typeof useT>) {
+  const h = Math.max(0, Math.round((now - Date.parse(r.createdAt)) / 3_600_000));
+  const vars = {
+    kind: tr(`kind.${r.kind}`),
+    km: Math.round(r.kmFromStart),
+    ago: h < 1 ? tr("ui.rr.underHour") : tr("ui.rr.hoursAgo", { h }),
+    name: r.nickname ?? "",
+  };
+  return tr(r.nickname ? "ui.rr.lineBy" : "ui.rr.line", vars);
 }
 
 /** Riders' road reports on the route, and the form to add one (docs/02, G5). */
@@ -1101,7 +1119,7 @@ function RoadReports({
         <ol aria-label={tr("rr.list")} className="mt-1 space-y-1 text-xs">
           {list.map((r) => (
             <li key={r.id}>
-              <span className="font-medium">{reportLine(r, now)}</span>
+              <span className="font-medium">{reportLine(r, now, tr)}</span>
               {r.note && (
                 <span className="block text-stone-700 dark:text-stone-300">“{r.note}”</span>
               )}

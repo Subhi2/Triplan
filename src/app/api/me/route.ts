@@ -14,6 +14,7 @@ import {
 import { ridesOf } from "@/server/services/groupRideService";
 import { deleteRider, saveRider } from "@/server/services/riderService";
 import { allowWrite } from "@/server/services/writeLimit";
+import { errorText } from "@/server/errorText";
 
 const postSchema = z.object({ nickname: nicknameSchema });
 
@@ -36,10 +37,11 @@ export async function GET() {
 export async function POST(request: Request) {
   const parsed = postSchema.safeParse(await readJson(request));
   if (!parsed.success) return invalid(parsed.error);
-  if (!(await allowWrite(request))) return json({ error: "Too many changes from here" }, 429);
+  if (!(await allowWrite(request)))
+    return json({ error: await errorText("e.tooManyChanges") }, 429);
   try {
     const account = await accountForNewRider();
-    if (!account) return json({ error: "No device account yet", code: "NO_ACCOUNT" }, 401);
+    if (!account) return json({ error: await errorText("e.noAccount"), code: "NO_ACCOUNT" }, 401);
     return json({ me: await saveRider(account, parsed.data.nickname) });
   } catch (err) {
     return failed("POST /api/me", err);
@@ -62,7 +64,8 @@ export async function DELETE(request: Request) {
     await endSession();
     return json({ deleted: true });
   }
-  if (!(await allowWrite(request))) return json({ error: "Too many changes from here" }, 429);
+  if (!(await allowWrite(request)))
+    return json({ error: await errorText("e.tooManyChanges") }, 429);
   try {
     await deleteRider(me.id);
     await endSession();

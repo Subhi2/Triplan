@@ -190,7 +190,10 @@ export default async function RidePage({ params }: Props) {
                 ) : (
                   (lead.photo.author ?? t("rides.unknownAuthor"))
                 )}{" "}
-                · {lead.photo.license} · {mediaSourceName(lead.photo.source)}
+                · {lead.photo.license} ·{" "}
+                {lead.photo.source === "user"
+                  ? t("pd.riderPhoto")
+                  : mediaSourceName(lead.photo.source)}
               </figcaption>
             </figure>
             <RouteSketch

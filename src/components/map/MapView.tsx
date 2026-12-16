@@ -2,7 +2,8 @@
 
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { GeoJSONSource, StyleSpecification } from "maplibre-gl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useT } from "@/components/i18n/LangProvider";
 import Map, {
   Marker,
   NavigationControl,
@@ -62,6 +63,17 @@ export function MapView(props: MapViewProps & { mapStyle?: StyleSpecification })
   const coarsePointer = useMediaQuery("(pointer: coarse)");
   // Dark page, dark map: unless this map has its own style (a saved pack) or no dark style is set.
   const darkMap = useMapTheme() === "dark" && DARK_MAP_STYLE !== "" && !props.mapStyle;
+  // The map's own buttons in the rider's language (G12): MapLibre's names for its strings.
+  const t = useT();
+  const locale = useMemo(
+    () => ({
+      "NavigationControl.ZoomIn": t("ui.map.zoomIn"),
+      "NavigationControl.ZoomOut": t("ui.map.zoomOut"),
+      "NavigationControl.ResetBearing": t("ui.map.resetBearing"),
+      "AttributionControl.ToggleAttribution": t("ui.map.attribution"),
+    }),
+    [t],
+  );
   // With reduced motion, the camera jumps instead of flying (docs/08, "Motion").
   const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const ms = (duration: number) => (reduceMotion ? 0 : duration);
@@ -161,6 +173,7 @@ export function MapView(props: MapViewProps & { mapStyle?: StyleSpecification })
         initialViewState={INITIAL_VIEW}
         mapStyle={props.mapStyle ?? (darkMap ? DARK_MAP_STYLE : LIGHT_MAP_STYLE)}
         attributionControl={{ compact: true }}
+        locale={locale}
         style={{ width: "100%", height: "100%" }}
         interactiveLayerIds={INTERACTIVE_LAYERS}
         cursor={cursor}

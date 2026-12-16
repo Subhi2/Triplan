@@ -3,6 +3,7 @@ import type { GeocodeResult } from "@/lib/trip";
 import { getGeocodingProvider } from "@/server/providers/geocoding";
 import { ourSuggestions, suggestPlaces } from "@/server/services/suggestService";
 import { allowRequestOrOpen, REQUEST_LIMITS } from "@/server/services/writeLimit";
+import { errorText } from "@/server/errorText";
 
 const querySchema = z.object({
   q: z.string().trim().min(2).max(200),
@@ -26,7 +27,7 @@ export async function GET(request: Request) {
   const parsed = querySchema.safeParse(params);
   if (!parsed.success) {
     return Response.json(
-      { error: "Invalid query", issues: z.flattenError(parsed.error) },
+      { error: await errorText("e.invalidQuery"), issues: z.flattenError(parsed.error) },
       { status: 400 },
     );
   }
@@ -34,7 +35,7 @@ export async function GET(request: Request) {
   // Only the Nominatim fallback is limited: suggestions are cached and mostly our own places.
   if (source === "osm" && !(await allowRequestOrOpen(request, REQUEST_LIMITS.nominatim))) {
     return Response.json(
-      { error: "Too many searches from here. Try again later." },
+      { error: await errorText("e.tooManySearches") },
       { status: 429, headers: { "Retry-After": "3600" } },
     );
   }
@@ -63,6 +64,6 @@ export async function GET(request: Request) {
     );
   } catch (err) {
     console.error("GET /api/geocode failed", err);
-    return Response.json({ error: "Search is unavailable" }, { status: 502 });
+    return Response.json({ error: await errorText("e.searchDown") }, { status: 502 });
   }
 }

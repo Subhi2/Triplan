@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useT } from "@/components/i18n/LangProvider";
 import { getRecent, putRecent } from "@/components/offline/packStore";
 import type { LngLat } from "@/lib/geo";
 import { stopsFromShare, type SharedStop } from "@/lib/mapsLink";
 import type { GeocodeResult, RouteOption } from "@/lib/trip";
-import { uploadRideFile } from "./OpenRideFile";
+import { rideFileError, uploadRideFile } from "./OpenRideFile";
 
 const SHARED_FILE_KEY = "shared-file";
 
@@ -37,8 +38,11 @@ export function useSharedIntake(handlers: {
   // The address as the page opened: the planner rewrites it in an effect that runs before ours.
   const [opened] = useState(() => (typeof window === "undefined" ? "" : window.location.search));
   const latest = useRef(handlers);
+  const t = useT();
+  const tr = useRef(t);
   useEffect(() => {
     latest.current = handlers;
+    tr.current = t;
   });
 
   useEffect(() => {
@@ -48,7 +52,7 @@ export function useSharedIntake(handlers: {
     if (kind === "failed") {
       setState({
         status: "error",
-        message: 'Open the shared file with "Open a GPX, KML or TCX ride" below.',
+        message: tr.current("e.share.useButton"),
       });
       return;
     }
@@ -57,9 +61,9 @@ export function useSharedIntake(handlers: {
       if (kind === "file") {
         const kept = await getRecent<{ name: string; type: string; blob: Blob }>(SHARED_FILE_KEY);
         await putRecent(SHARED_FILE_KEY, null);
-        if (!kept) throw new Error("The shared file was not found.");
+        if (!kept) throw new Error(tr.current("e.share.noFile"));
         const result = await uploadRideFile(new File([kept.blob], kept.name, { type: kept.type }));
-        if ("error" in result) throw new Error(result.error);
+        if ("error" in result) throw new Error(rideFileError(tr.current, result.error));
         latest.current.onRide(result.route, result.name);
         return;
       }
@@ -77,15 +81,14 @@ export function useSharedIntake(handlers: {
       const stops = found.filter(
         (s): s is { label: string; location: LngLat } => s.location !== null,
       );
-      if (stops.length === 0)
-        throw new Error("Could not find the shared place. Type it in instead.");
+      if (stops.length === 0) throw new Error(tr.current("e.share.noPlace"));
       latest.current.onStops(stops);
     })()
       .then(() => setState({ status: "idle" }))
       .catch((err: unknown) =>
         setState({
           status: "error",
-          message: err instanceof Error ? err.message : "Could not open what was shared.",
+          message: err instanceof Error ? err.message : tr.current("e.share.failed"),
         }),
       );
   }, [opened]);

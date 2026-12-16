@@ -12,10 +12,11 @@ import {
 } from "@/server/services/communityHttp";
 import { clubRides } from "@/server/services/groupRideService";
 import { allowWrite } from "@/server/services/writeLimit";
+import { errorText } from "@/server/errorText";
 
 type Ctx = { params: Promise<{ slug: string }> };
 
-const notFound = () => json({ error: "Club not found" }, 404);
+const notFound = async () => json({ error: await errorText("e.clubNotFound") }, 404);
 
 /** GET -> ClubView & { rides }: the club as this viewer may see it, with its coming rides. */
 export async function GET(_request: Request, { params }: Ctx) {
@@ -38,7 +39,8 @@ export async function PATCH(request: Request, { params }: Ctx) {
   if (!parsed.success) return invalid(parsed.error);
   const me = await requireRider();
   if (me instanceof Response) return me;
-  if (!(await allowWrite(request))) return json({ error: "Too many changes from here" }, 429);
+  if (!(await allowWrite(request)))
+    return json({ error: await errorText("e.tooManyChanges") }, 429);
   try {
     await updateClub((await params).slug, me.id, parsed.data.club);
     return json({ ok: true });
@@ -51,7 +53,8 @@ export async function PATCH(request: Request, { params }: Ctx) {
 export async function DELETE(request: Request, { params }: Ctx) {
   const me = await requireRider();
   if (me instanceof Response) return me;
-  if (!(await allowWrite(request))) return json({ error: "Too many changes from here" }, 429);
+  if (!(await allowWrite(request)))
+    return json({ error: await errorText("e.tooManyChanges") }, 429);
   try {
     await deleteClub((await params).slug, me.id);
     return json({ deleted: true });

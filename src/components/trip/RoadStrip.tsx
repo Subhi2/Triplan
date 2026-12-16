@@ -50,19 +50,27 @@ export function RoadStrip({
   const totalKm = route.distanceKm;
   if (totalKm <= 0) return null;
   const ghats = route.roadMix?.ghats ?? [];
-  const ghatKm = ghats.map(
-    ([a, b]) => `km ${Math.round(a * totalKm)} to ${Math.round(b * totalKm)}`,
+  const ghatKm = ghats.map(([a, b]) =>
+    t("ui.strip.range", { a: Math.round(a * totalKm), b: Math.round(b * totalKm) }),
   );
   const label =
     `${Math.round(totalKm)} km` +
-    (ghatKm.length > 0 ? `; ghat roads ${ghatKm.join(", ")}` : "") +
+    (ghatKm.length > 0 ? `; ${t("ui.strip.ghats", { list: ghatKm.join(", ") })}` : "") +
     (nights.length > 0
-      ? `; nights at ${nights.map((n) => `km ${Math.round(n.km)}${n.name ? ` (${n.name})` : ""}`).join(", ")}`
+      ? `; ${t("ui.strip.nights", {
+          list: nights
+            .map((n) => `km ${Math.round(n.km)}${n.name ? ` (${n.name})` : ""}`)
+            .join(", "),
+        })}`
       : "") +
     (breaks.length > 0
-      ? `; breaks at ${breaks.map((b) => `${b.place.name} (km ${Math.round(b.place.kmFromStart)})`).join(", ")}`
+      ? `; ${t("ui.strip.breaks", {
+          list: breaks
+            .map((b) => `${b.place.name} (km ${Math.round(b.place.kmFromStart)})`)
+            .join(", "),
+        })}`
       : "") +
-    `; ${places.length} places shown`;
+    `; ${t("ui.strip.shown", { n: places.length })}`;
 
   return (
     <figure className="m-0 flex flex-col gap-1.5" aria-label={label}>
@@ -120,8 +128,11 @@ export function RoadStrip({
               type="button"
               data-break={b.place.id}
               aria-pressed={on}
-              aria-label={`Break at ${b.place.name}, km ${Math.round(b.place.kmFromStart)}`}
-              title={`${b.place.name} · a break near ${Math.round(b.markMin / 60)} h`}
+              aria-label={t("ui.strip.breakAt", {
+                name: b.place.name,
+                km: Math.round(b.place.kmFromStart),
+              })}
+              title={t("ui.strip.breakNear", { name: b.place.name, h: Math.round(b.markMin / 60) })}
               onClick={() => onBreakToggle?.(b.place)}
               className="absolute top-0 z-20 flex h-11 w-11 -translate-x-1/2 items-center justify-center"
               style={{ left: pct(b.place.kmFromStart / totalKm) }}

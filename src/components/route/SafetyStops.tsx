@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useT } from "@/components/i18n/LangProvider";
+import type { MessageKey } from "@/lib/i18n";
 import {
   helplines,
   SAFETY_KINDS,
@@ -27,6 +28,15 @@ interface Props {
 
 /** Stops listed before "Show all". */
 const LISTED = 8;
+
+/** Each kind's words, one and many (SAFETY_STYLE's English in the screen's language). */
+export const SAFETY_KIND_KEYS = {
+  hospital: ["ui.safety.hospital", "ui.safety.hospitals"],
+  police: ["ui.safety.policeStation", "ui.safety.police"],
+  atm: ["ui.safety.atm", "ui.safety.atms"],
+  tyre: ["ui.safety.punctureShop", "ui.safety.punctureShops"],
+  repair: ["ui.safety.repairShop", "ui.safety.repairShops"],
+} as const satisfies Record<SafetyKind, readonly [MessageKey, MessageKey]>;
 
 /** 112, and 1033 on national highways: always there, whatever the stops do. */
 function Helplines({
@@ -145,7 +155,7 @@ export function SafetyStops({ state, selected, onSelect, nationalKm, position }:
           id="safety-kinds"
           className="flex flex-wrap gap-1.5"
           role="group"
-          aria-label="Kinds of safety stop"
+          aria-label={t("ui.safety.kinds")}
         >
           {SAFETY_KINDS.filter((k) => summary.counts[k] > 0).map((k) => {
             const on = selected === k;
@@ -155,7 +165,10 @@ export function SafetyStops({ state, selected, onSelect, nationalKm, position }:
                 type="button"
                 aria-pressed={on}
                 data-kind={k}
-                title={`${summary.perFiftyKm[k]} per 50 km; longest stretch without one ${Math.round(summary.longestGap[k].km)} km`}
+                title={t("ui.safety.kindTitle", {
+                  n: summary.perFiftyKm[k],
+                  km: Math.round(summary.longestGap[k].km),
+                })}
                 onClick={() => {
                   setShowAll(false);
                   onSelect(on ? null : k);
@@ -172,7 +185,7 @@ export function SafetyStops({ state, selected, onSelect, nationalKm, position }:
                   style={{ background: SAFETY_STYLE[k].color }}
                 />
                 <span className="tabular font-mono">{summary.counts[k]}</span>{" "}
-                {summary.counts[k] === 1 ? SAFETY_STYLE[k].one : SAFETY_STYLE[k].many}
+                {t(SAFETY_KIND_KEYS[k][summary.counts[k] === 1 ? 0 : 1])}
               </button>
             );
           })}
@@ -181,14 +194,16 @@ export function SafetyStops({ state, selected, onSelect, nationalKm, position }:
       {selected && (
         <div className="flex flex-col gap-1">
           <p className="text-xs text-stone-600 dark:text-stone-400">
-            {summary.perFiftyKm[selected]} per 50 km · longest stretch without one{" "}
-            {Math.round(summary.longestGap[selected].km)} km (km{" "}
-            {Math.round(summary.longestGap[selected].fromKm)}–
-            {Math.round(summary.longestGap[selected].toKm)})
+            {t("ui.safety.kindLine", {
+              n: summary.perFiftyKm[selected],
+              km: Math.round(summary.longestGap[selected].km),
+              from: Math.round(summary.longestGap[selected].fromKm),
+              to: Math.round(summary.longestGap[selected].toKm),
+            })}
           </p>
           <ul
             className="flex flex-col divide-y divide-stone-200 dark:divide-stone-800"
-            aria-label={SAFETY_STYLE[selected].many}
+            aria-label={t(SAFETY_KIND_KEYS[selected][1])}
           >
             {shown.map((p) => {
               const tel = p.phone ? telLink(p.phone) : null;
@@ -199,7 +214,7 @@ export function SafetyStops({ state, selected, onSelect, nationalKm, position }:
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-bold">
-                      {p.name ?? SAFETY_STYLE[p.kind].one}
+                      {p.name ?? t(SAFETY_KIND_KEYS[p.kind][0])}
                     </span>
                     <span className="text-xs text-stone-600 dark:text-stone-400">
                       {p.detourKm <= 0.5

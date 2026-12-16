@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useLocate } from "@/components/geo/useLocate";
 import { useLang, useT } from "@/components/i18n/LangProvider";
+import { issueText } from "@/lib/errorText";
 import { DynamicMapLibreView } from "@/components/map/DynamicMapView";
 import { INDIA_BOUNDS } from "@/components/map/types";
 import { isCategorySlug, PLACE_LIST_CATEGORIES, type CategorySlug } from "@/lib/categories";
@@ -90,7 +91,8 @@ export function ContributeForm({ open }: { open: boolean }) {
         link,
       });
       if (!parsed.success) {
-        throw new FormProblem(parsed.error.issues[0]?.message ?? t("contrib.check"));
+        const issue = parsed.error.issues[0];
+        throw new FormProblem(issue ? issueText(t, issue.message) : t("contrib.check"));
       }
       const proof = await (pow.current ?? solveProofOfWork());
       pow.current = null;

@@ -6,6 +6,16 @@ export type Lang = (typeof LANGS)[number];
 
 export const LANG_COOKIE = "lang";
 
+/** Each language's name in English, for instructions to the AI ("answer in Hindi"). */
+export const LANG_ENGLISH_NAMES: Record<Lang, string> = {
+  en: "English",
+  kn: "Kannada",
+  hi: "Hindi",
+  ta: "Tamil",
+  ml: "Malayalam",
+  mr: "Marathi",
+};
+
 /** Every language but English is an unchecked draft. */
 export const DRAFT_LANGS: ReadonlySet<Lang> = new Set(["kn", "hi", "ta", "ml", "mr"]);
 
@@ -27,7 +37,11 @@ export function langCopies(path: string): string[] {
   return LANGS.map((l) => langPath(l, path));
 }
 
-/** The locale for dates and numbers in a language: "kn-IN", "en-IN"… */
+/**
+ * The locale for dates and numbers in a language: "kn-IN-u-nu-latn"… Digits stay 0–9 in every
+ * language, as in the rest of the app (Marathi would otherwise write dates in Devanagari digits
+ * beside distances in 0–9).
+ */
 export function localeOf(lang: Lang): string {
-  return `${lang}-IN`;
+  return `${lang}-IN-u-nu-latn`;
 }
