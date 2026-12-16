@@ -45,3 +45,18 @@ test("English without the cookie", async ({ page }) => {
   await page.goto("/terms");
   await expect(page.getByText(/मान्य अंग्रेज़ी पाठ/)).toHaveCount(0);
 });
+
+test("a wide content page has its own language button", async ({ page, context }, testInfo) => {
+  test.skip(testInfo.project.name === "mobile", "phones choose the language in the Menu");
+  await page.goto("/rides");
+  await page.getByRole("button", { name: "Language: English" }).click();
+  await page.getByRole("button", { name: "हिन्दी" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "मशहूर राइड्स" })).toBeVisible();
+  // The button now names the language in view, and the draft note shows under the choices.
+  await page.getByRole("button", { name: /हिन्दी/ }).first().click();
+  // (The narrow bar's Menu holds the same note, hidden at this width.)
+  await expect(
+    page.getByText("AI का मसौदा, अभी जाँचा नहीं गया").filter({ visible: true }),
+  ).toHaveCount(1);
+  await context.clearCookies({ name: "lang" });
+});
