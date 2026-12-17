@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 import { PageLang } from "@/server/PageLang";
 import { DRAFT_LANGS, parseLang } from "@/lib/langs";
-import { PageBoundary } from "@/components/ui/PageBoundary";
 
 /**
  * The static content pages' copies in each language (G12). src/middleware.ts serves them at the
@@ -23,10 +22,5 @@ export default async function LangLayout({
   const lang = parseLang((await params).lang);
   if (!DRAFT_LANGS.has(lang)) notFound();
   // The whole page, so the client pieces (the top bar's Menu, forms) are in the language too.
-  // The boundary sits above the provider's <div>, the copy's first element (PageBoundary).
-  return (
-    <PageBoundary>
-      <PageLang lang={lang}>{children}</PageLang>
-    </PageBoundary>
-  );
+  return <PageLang lang={lang}>{children}</PageLang>;
 }

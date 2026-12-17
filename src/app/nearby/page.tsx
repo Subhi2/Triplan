@@ -6,7 +6,6 @@ import { ViewportHintProvider } from "@/components/ui/ViewportHint";
 import { viewportHint } from "@/server/viewportHint";
 import { PageLang } from "@/server/PageLang";
 import { langFromCookie } from "@/server/lang";
-import { PageBoundary } from "@/components/ui/PageBoundary";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -31,14 +30,12 @@ export default async function NearbyPage() {
   // useSearchParams in Nearby needs a Suspense boundary. The hint renders the layout that fits the
   // screen from the start (src/lib/viewport.ts).
   return (
-    <PageBoundary>
-      <ViewportHintProvider hint={await viewportHint()}>
-        <PageLang lang={await langFromCookie()}>
-          <Suspense>
-            <Nearby />
-          </Suspense>
-        </PageLang>
-      </ViewportHintProvider>
-    </PageBoundary>
+    <ViewportHintProvider hint={await viewportHint()}>
+      <PageLang lang={await langFromCookie()}>
+        <Suspense>
+          <Nearby />
+        </Suspense>
+      </PageLang>
+    </ViewportHintProvider>
   );
 }
