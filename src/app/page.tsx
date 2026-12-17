@@ -11,7 +11,6 @@ import { ViewportHintProvider } from "@/components/ui/ViewportHint";
 import { viewportHint } from "@/server/viewportHint";
 import { PageLang } from "@/server/PageLang";
 import { langFromCookie } from "@/server/lang";
-import { PageBoundary } from "@/components/ui/PageBoundary";
 
 /** Famous rides for "Try a famous ride", read at most hourly; none if the database is down. */
 const famousRides = unstable_cache(() => listRides().catch(() => []), ["famous-rides"], {
@@ -67,19 +66,17 @@ export default async function HomePage() {
   // useSearchParams in Planner needs a Suspense boundary. The hint renders the layout that fits
   // the screen from the start (src/lib/viewport.ts).
   return (
-    <PageBoundary>
-      <ViewportHintProvider hint={hint}>
-        <PageLang lang={lang}>
-          <Suspense>
-            <Planner
-              famousRides={rides}
-              famousRidePhotos={photos}
-              aiEnabled={aiEnabled()}
-              postsOpen={powKey() !== null}
-            />
-          </Suspense>
-        </PageLang>
-      </ViewportHintProvider>
-    </PageBoundary>
+    <ViewportHintProvider hint={hint}>
+      <PageLang lang={lang}>
+        <Suspense>
+          <Planner
+            famousRides={rides}
+            famousRidePhotos={photos}
+            aiEnabled={aiEnabled()}
+            postsOpen={powKey() !== null}
+          />
+        </Suspense>
+      </PageLang>
+    </ViewportHintProvider>
   );
 }

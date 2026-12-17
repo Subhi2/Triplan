@@ -48,14 +48,10 @@ test("English without the cookie", async ({ page }) => {
 
 test("a wide content page has its own language button", async ({ page, context }, testInfo) => {
   test.skip(testInfo.project.name === "mobile", "phones choose the language in the Menu");
-  // A full reload into the Hindi copy, which the dev server builds on its first visit.
-  test.setTimeout(90_000);
   await page.goto("/rides");
   await page.getByRole("button", { name: "Language: English" }).click();
   await page.getByRole("button", { name: "हिन्दी" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "मशहूर राइड्स" })).toBeVisible({
-    timeout: 30_000,
-  });
+  await expect(page.getByRole("heading", { level: 1, name: "मशहूर राइड्स" })).toBeVisible();
   // The button now names the language in view, and the draft note shows under the choices.
   await page.getByRole("button", { name: /हिन्दी/ }).first().click();
   // (The narrow bar's Menu holds the same note, hidden at this width.)
