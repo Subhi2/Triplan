@@ -12,6 +12,7 @@ import { powKey } from "@/server/services/proofOfWork";
 import { getTrip } from "@/server/services/tripService";
 import { ViewportHintProvider } from "@/components/ui/ViewportHint";
 import { viewportHint } from "@/server/viewportHint";
+import { PageBoundary } from "@/components/ui/PageBoundary";
 
 // The saving device may update the trip at any time, so always show the latest version.
 export const dynamic = "force-dynamic";
@@ -52,12 +53,14 @@ export default async function TripPage({ params }: Props) {
   return (
     // useSearchParams in Planner needs a Suspense boundary; the hint renders the layout that fits
     // the screen from the start (src/lib/viewport.ts).
-    <ViewportHintProvider hint={hint}>
-      <PageLang lang={lang}>
-        <Suspense>
-          <Planner savedTrip={trip} postsOpen={powKey() !== null} />
-        </Suspense>
-      </PageLang>
-    </ViewportHintProvider>
+    <PageBoundary>
+      <ViewportHintProvider hint={hint}>
+        <PageLang lang={lang}>
+          <Suspense>
+            <Planner savedTrip={trip} postsOpen={powKey() !== null} />
+          </Suspense>
+        </PageLang>
+      </ViewportHintProvider>
+    </PageBoundary>
   );
 }
