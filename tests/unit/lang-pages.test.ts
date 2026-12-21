@@ -10,10 +10,10 @@ import * as placeMessages from "@/lib/messages/pages/place/en";
 import * as ridesMessages from "@/lib/messages/pages/rides/en";
 import { config, middleware } from "@/middleware";
 
-const visit = (path: string, lang?: string) =>
+const visit = (path: string, lang?: string, extra: Record<string, string> = {}) =>
   middleware(
     new NextRequest(`https://example.test${path}`, {
-      headers: lang ? { cookie: `lang=${lang}` } : {},
+      headers: { ...(lang ? { cookie: `lang=${lang}` } : {}), ...extra },
     }),
   );
 
@@ -42,7 +42,7 @@ describe("static pages in the rider's language (G12)", () => {
 
   it("matches only the static pages and the copies", () => {
     expect(config.matcher).toContain("/about");
-    expect(config.matcher).not.toContain("/");
+    expect(config.matcher).toContain("/");
     expect(config.matcher.some((m) => m.startsWith("/place") || m.startsWith("/api"))).toBe(false);
   });
 
@@ -56,6 +56,35 @@ describe("static pages in the rider's language (G12)", () => {
       "/lang/ml/rides",
       "/lang/mr/rides",
     ]);
+  });
+});
+
+describe("the empty planner's cached copy", () => {
+  const rewrite = (res: Response) => res.headers.get("x-middleware-rewrite");
+  const phone =
+    "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36";
+
+  it("serves / with no query from the copy for the language and screen", () => {
+    expect(rewrite(visit("/"))).toBe("https://example.test/home/en/md-lg");
+    expect(rewrite(visit("/", "kn", { "user-agent": phone }))).toBe(
+      "https://example.test/home/kn/coarse",
+    );
+  });
+
+  it("prefers the screen the browser reported last time", () => {
+    const res = visit("/", undefined, { cookie: "vp=md.coarse", "user-agent": phone });
+    expect(rewrite(res)).toBe("https://example.test/home/en/md-coarse");
+  });
+
+  it("leaves a planner link with a trip or a saved pack to render per request", () => {
+    for (const path of ["/?from=a&to=b", "/?pack=abc", "/?v=car"])
+      expect(rewrite(visit(path, "hi"))).toBeNull();
+  });
+
+  it("sends a copy's own address back to the planner", () => {
+    const res = visit("/home/en/md-lg");
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe("https://example.test/");
   });
 });
 

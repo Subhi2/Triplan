@@ -3,10 +3,13 @@ import { describe, expect, it, vi } from "vitest";
 import { routeCurvature } from "@/lib/curvature";
 import type { LngLat } from "@/lib/geo";
 import {
+  FAMOUS_STRIP_COUNT,
   monthRange,
   rideArea,
   ridePlannerUrl,
   ridesFileSchema,
+  stripGalleries,
+  type RidePhoto,
   type RideSource,
 } from "@/lib/rides";
 import { parseTripUrl } from "@/lib/tripUrl";
@@ -109,5 +112,31 @@ describe("rideArea", () => {
 
   it("knows every region in data/rides.json", () => {
     for (const r of rides) expect(rideArea(r.region), r.region).not.toBeNull();
+  });
+});
+
+describe("stripGalleries", () => {
+  const photo = (slug: string): RidePhoto => ({
+    thumbUrl: `https://upload.wikimedia.org/${slug}-330.jpg`,
+    url: `https://upload.wikimedia.org/${slug}.jpg`,
+    pageUrl: `https://commons.wikimedia.org/wiki/File:${slug}.jpg`,
+    placeName: slug,
+    author: "A rider",
+    license: "CC BY-SA 4.0",
+    source: "wikimedia",
+  });
+
+  it("keeps only the galleries of the rides the strip shows", () => {
+    const rides = Array.from({ length: 12 }, (_, i) => ({ slug: `ride-${i}` }));
+    const galleries = Object.fromEntries(rides.map((r) => [r.slug, [photo(r.slug), photo("x")]]));
+    const out = stripGalleries(rides, galleries);
+    expect(Object.keys(out)).toEqual(rides.slice(0, FAMOUS_STRIP_COUNT).map((r) => r.slug));
+    expect(out["ride-0"]).toHaveLength(2);
+  });
+
+  it("skips rides with no photos", () => {
+    expect(stripGalleries([{ slug: "a" }, { slug: "b" }], { b: [photo("b")] })).toEqual({
+      b: [photo("b")],
+    });
   });
 });

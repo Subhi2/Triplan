@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useT } from "@/components/i18n/LangProvider";
 import { CountUp } from "@/components/motion/CountUp";
 import { CrownList } from "@/components/motion/CrownList";
-import { ridePlannerUrl, type RidePhoto, type RideSummary } from "@/lib/rides";
+import { FAMOUS_STRIP_COUNT, ridePlannerUrl, type RidePhoto, type RideSummary } from "@/lib/rides";
 import { RideCarousel } from "./RideCarousel";
 
 /**
@@ -39,7 +39,7 @@ export function FamousRidesStrip({
         selector="[data-ride]"
         config={{ axis: "x", radius: 170, lift: 6, shift: 8, grow: 0.04, glow: 0.6 }}
       >
-        {rides.slice(0, 8).map((r) => (
+        {rides.slice(0, FAMOUS_STRIP_COUNT).map((r) => (
           <li key={r.slug} className="w-40 shrink-0 snap-start">
             {/* A full page load: the planner reads its trip from the address once. */}
             <a

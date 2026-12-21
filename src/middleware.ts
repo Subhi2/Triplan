@@ -1,5 +1,6 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, userAgent, type NextRequest } from "next/server";
 import { LANG_COOKIE, parseLang } from "@/lib/langs";
+import { guessViewport, parseViewportHint, VIEWPORT_COOKIE, viewportSegment } from "@/lib/viewport";
 
 /**
  * Static content pages in the rider's language (G12, docs/02 "Languages"). Each has a cached copy
@@ -8,10 +9,28 @@ import { LANG_COOKIE, parseLang } from "@/lib/langs";
  * page stays static. The copies have no address of their own: a request for one is sent back to
  * the plain page, so search engines and shared links see one page per address.
  *
+ * The empty planner (`/` with no query) is cached the same way, per language and screen: its copy
+ * under src/app/home/[lang]/[hint]/ is picked from the `lang` and `vp` cookies, else the device
+ * type, as src/server/viewportHint.ts does for pages built per request. `/` with a query (a trip,
+ * a saved pack) still renders per request.
+ *
  * Pages that render per request (place, ride, club pages…) read the cookie themselves.
  */
 export function middleware(request: NextRequest) {
   const url = request.nextUrl.clone();
+  if (url.pathname === "/") {
+    if (url.search !== "") return NextResponse.next();
+    const hint =
+      parseViewportHint(request.cookies.get(VIEWPORT_COOKIE)?.value) ??
+      guessViewport(userAgent(request).device.type);
+    const lang = parseLang(request.cookies.get(LANG_COOKIE)?.value);
+    url.pathname = `/home/${lang}/${viewportSegment(hint)}`;
+    return NextResponse.rewrite(url);
+  }
+  if (url.pathname.startsWith("/home/")) {
+    url.pathname = "/";
+    return NextResponse.redirect(url, 307);
+  }
   if (url.pathname === "/lang" || url.pathname.startsWith("/lang/")) {
     url.pathname = url.pathname.replace(/^\/lang(\/[^/]*)?/, "") || "/";
     return NextResponse.redirect(url, 307);
@@ -22,10 +41,12 @@ export function middleware(request: NextRequest) {
   return NextResponse.rewrite(url);
 }
 
-// The static pages with a copy per language (keep in step with src/app/lang/[lang]/), and the
-// copies themselves.
+// The static pages with a copy per language (keep in step with src/app/lang/[lang]/), the empty
+// planner, and the copies themselves.
 export const config = {
   matcher: [
+    "/",
+    "/home/:path*",
     "/about",
     "/terms",
     "/rides",

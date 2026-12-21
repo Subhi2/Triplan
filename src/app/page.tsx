@@ -1,30 +1,15 @@
 import type { Metadata } from "next";
-import { unstable_cache } from "next/cache";
-import { Suspense } from "react";
-import { Planner } from "@/components/trip/Planner";
 import { SITE_NAME, tripHeadline } from "@/lib/site";
 import { parseTripUrl } from "@/lib/tripUrl";
-import { aiEnabled } from "@/server/providers/llm";
-import { powKey } from "@/server/services/proofOfWork";
-import { listRides, rideGalleries } from "@/server/services/rideService";
-import { ViewportHintProvider } from "@/components/ui/ViewportHint";
-import { viewportHint } from "@/server/viewportHint";
-import { PageLang } from "@/server/PageLang";
+import { HomePlanner } from "@/server/HomePlanner";
 import { langFromCookie } from "@/server/lang";
+import { viewportHint } from "@/server/viewportHint";
 
-/** Famous rides for "Try a famous ride", read at most hourly; none if the database is down. */
-const famousRides = unstable_cache(() => listRides().catch(() => []), ["famous-rides"], {
-  revalidate: 3600,
-});
-
-/** One of our own credited photos per ride, for the same cards. */
-const famousRidePhotos = unstable_cache(
-  () => rideGalleries().catch(() => ({})),
-  ["famous-ride-photos"],
-  {
-    revalidate: 3600,
-  },
-);
+/*
+ * The planner with a trip in its address (?from=…&to=…), built per request for the trip's own
+ * title and share card. The empty planner (`/` with no query) never reaches this page:
+ * src/middleware.ts serves a cached copy instead (src/app/home/[lang]/[hint]/page.tsx).
+ */
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -57,26 +42,6 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 }
 
 export default async function HomePage() {
-  const [rides, photos, hint, lang] = await Promise.all([
-    famousRides(),
-    famousRidePhotos(),
-    viewportHint(),
-    langFromCookie(),
-  ]);
-  // useSearchParams in Planner needs a Suspense boundary. The hint renders the layout that fits
-  // the screen from the start (src/lib/viewport.ts).
-  return (
-    <ViewportHintProvider hint={hint}>
-      <PageLang lang={lang}>
-        <Suspense>
-          <Planner
-            famousRides={rides}
-            famousRidePhotos={photos}
-            aiEnabled={aiEnabled()}
-            postsOpen={powKey() !== null}
-          />
-        </Suspense>
-      </PageLang>
-    </ViewportHintProvider>
-  );
+  const [hint, lang] = await Promise.all([viewportHint(), langFromCookie()]);
+  return <HomePlanner lang={lang} hint={hint} />;
 }

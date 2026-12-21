@@ -47,3 +47,22 @@ export function guessViewport(deviceType: string | undefined): ViewportHint {
   if (deviceType === "tablet") return { md: true, lg: false, coarse: true };
   return { md: true, lg: true, coarse: false };
 }
+
+/** The hint as one path segment of the planner's cached copy ("md-lg"): no dot to read as a file type. */
+export function viewportSegment(hint: ViewportHint): string {
+  return serializeViewportHint(hint).replaceAll(".", "-");
+}
+
+/** A path segment from viewportSegment back to its hint, or null when it is not one. */
+export function parseViewportSegment(segment: string): ViewportHint | null {
+  return segment.includes(".") ? null : parseViewportHint(segment.replaceAll("-", "."));
+}
+
+/** Every hint there is (each query on or off), for the planner's cached copies. */
+export function allViewportHints(): ViewportHint[] {
+  return Array.from({ length: 1 << KEYS.length }, (_, bits) => {
+    const hint = { md: false, lg: false, coarse: false };
+    KEYS.forEach((k, i) => (hint[k] = (bits & (1 << i)) !== 0));
+    return hint;
+  });
+}

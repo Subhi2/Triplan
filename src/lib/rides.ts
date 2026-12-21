@@ -153,6 +153,25 @@ export function rideArea(region: string): RideArea | null {
   return state ? AREA_OF_STATE[state]! : null;
 }
 
+/** How many rides "Try a famous ride" shows on the empty planner. */
+export const FAMOUS_STRIP_COUNT = 8;
+
+/**
+ * The galleries of the rides "Try a famous ride" shows, and no others: the planner page sent
+ * all of them (689 photos for 102 rides, 380 KB of its 570 KB) for the 8 cards it draws.
+ */
+export function stripGalleries(
+  rides: Pick<RideSummary, "slug">[],
+  galleries: Record<string, RidePhoto[]>,
+): Record<string, RidePhoto[]> {
+  const out: Record<string, RidePhoto[]> = {};
+  for (const r of rides.slice(0, FAMOUS_STRIP_COUNT)) {
+    const photos = galleries[r.slug];
+    if (photos) out[r.slug] = photos;
+  }
+  return out;
+}
+
 /** The planner link that opens a ride with the same stops. */
 export function ridePlannerUrl(ride: Pick<Ride, "stops" | "vehicle">): string {
   const [from, ...rest] = ride.stops;
