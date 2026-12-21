@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { userAgentFromString } from "next/server";
 import {
+  allViewportHints,
   guessViewport,
   parseViewportHint,
+  parseViewportSegment,
   serializeViewportHint,
   VIEWPORT_QUERIES,
   viewportKey,
+  viewportSegment,
 } from "@/lib/viewport";
 
 const PHONE =
@@ -39,5 +42,30 @@ describe("viewport hint", () => {
   it("knows the layout's media queries, and only those", () => {
     expect(viewportKey(VIEWPORT_QUERIES.lg)).toBe("lg");
     expect(viewportKey("(prefers-reduced-motion: reduce)")).toBeUndefined();
+  });
+});
+
+describe("viewport hint in the planner copy's path", () => {
+  it("round-trips every hint without a dot", () => {
+    for (const value of ["md.lg", "coarse", "md.coarse", "none", "md.lg.coarse"]) {
+      const hint = parseViewportHint(value)!;
+      const segment = viewportSegment(hint);
+      expect(segment).not.toContain(".");
+      expect(parseViewportSegment(segment)).toEqual(hint);
+    }
+  });
+
+  it("refuses segments that are not a hint", () => {
+    for (const segment of ["md.lg", "wide", "md-xl", ""])
+      expect(parseViewportSegment(segment)).toBeNull();
+  });
+});
+
+describe("allViewportHints", () => {
+  it("lists every combination once, including every guess", () => {
+    const all = allViewportHints().map(serializeViewportHint);
+    expect(new Set(all).size).toBe(8);
+    for (const device of ["mobile", "tablet", undefined])
+      expect(all).toContain(serializeViewportHint(guessViewport(device)));
   });
 });
