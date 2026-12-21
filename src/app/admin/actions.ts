@@ -70,7 +70,7 @@ export async function moderate(form: FormData) {
   if (!parsed.success) return;
   const { kind, id, decision } = parsed.data;
   const slug = await moderatePost(kind, id, decision);
-  if (slug) revalidatePath(`/place/${slug}`);
+  if (slug) revalidatePage(`/place/${slug}`);
   revalidatePath("/admin");
 }
 
@@ -85,7 +85,7 @@ export async function decideFlag(form: FormData) {
   const parsed = flagSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return;
   const slug = await moderateFlag(parsed.data.id, parsed.data.action);
-  if (slug) revalidatePath(`/place/${slug}`);
+  if (slug) revalidatePage(`/place/${slug}`);
   revalidatePath("/admin");
 }
 
@@ -108,7 +108,7 @@ export async function decideNewPlace(form: FormData) {
   const parsed = placeSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return;
   const slug = await decidePlace(parsed.data.id, parsed.data.decision);
-  if (slug && parsed.data.decision === "approve") revalidatePath(`/place/${slug}`);
+  if (slug && parsed.data.decision === "approve") revalidatePage(`/place/${slug}`);
   revalidatePath("/admin");
 }
 
@@ -123,7 +123,7 @@ export async function hidePhoto(form: FormData) {
   const parsed = hidePhotoSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return;
   if (await hideRidePhoto(parsed.data.slug, parsed.data.file)) {
-    revalidatePath(`/rides/${parsed.data.slug}`);
+    revalidatePage(`/rides/${parsed.data.slug}`);
     revalidatePage("/rides");
     revalidatePage("/bucket-list");
   }

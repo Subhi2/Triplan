@@ -1,8 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-// Content pages in the rider's language (G12, docs/02 "Languages"): static pages through their
-// per-language copy, served at their own address; per-request pages from the cookie; the 404 page
-// once it runs. Without the cookie everything stays English.
+// Content pages in the rider's language (G12, docs/02 "Languages"): static, place and ride pages
+// through their per-language copy, served at their own address; the 404 page once it runs. Without the cookie everything stays English.
 
 test.describe("content pages in Hindi", () => {
   test.beforeEach(async ({ context }, testInfo) => {
@@ -28,9 +27,18 @@ test.describe("content pages in Hindi", () => {
     await expect(page).toHaveURL(/\/terms$/);
   });
 
-  test("a page rendered per request reads the cookie", async ({ page }) => {
+  test("a ride page draws its copy at its own address", async ({ page }) => {
     await page.goto("/rides/pollachi-to-valparai");
     await expect(page.getByRole("link", { name: "मशहूर राइड्स" }).first()).toBeAttached();
+    await expect(page).toHaveURL(/\/rides\/pollachi-to-valparai$/);
+  });
+
+  test("a place page draws its copy at its own address", async ({ page }) => {
+    await page.goto("/place/manjarabad-fort");
+    await expect(
+      page.getByRole("link", { name: "यहाँ की राइड प्लान करें" }).first(),
+    ).toBeAttached();
+    await expect(page).toHaveURL(/\/place\/manjarabad-fort$/);
   });
 
   test("the 404 page switches once it runs", async ({ page }) => {
@@ -53,7 +61,10 @@ test("a wide content page has its own language button", async ({ page, context }
   await page.getByRole("button", { name: "हिन्दी" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "मशहूर राइड्स" })).toBeVisible();
   // The button now names the language in view, and the draft note shows under the choices.
-  await page.getByRole("button", { name: /हिन्दी/ }).first().click();
+  await page
+    .getByRole("button", { name: /हिन्दी/ })
+    .first()
+    .click();
   // (The narrow bar's Menu holds the same note, hidden at this width.)
   await expect(
     page.getByText("AI का मसौदा, अभी जाँचा नहीं गया").filter({ visible: true }),
