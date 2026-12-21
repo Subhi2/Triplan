@@ -675,7 +675,7 @@ A fresh clone gets every place, photo credit, famous ride (with its gallery phot
 
 ## Deployment
 
-Vercel (Hobby, free, non-commercial) runs the app; the database stays on Supabase (free, `ap-south-1`). Every push to `main` deploys to production; pushes to other branches get preview URLs.
+Vercel (Hobby, free, non-commercial) runs the app; the database stays on Supabase (free, `ap-south-1`). Every push to `main` deploys to production; `dev` gets no preview builds (see `vercel.json` below).
 
 - `vercel.json` pins serverless functions to Mumbai (`bom1`), next to the database, and runs a daily cron on `/api/health`. The health check queries the database, which keeps the free Supabase project from pausing (it pauses after 7 days without activity), and clears old write-limit counters. It also turns off Vercel's preview builds of `dev` (`git.deploymentEnabled`): only `main` deploys, and the previews failed anyway with no database settings.
 - `DATABASE_URL` on Vercel is Supabase's **transaction pooler** (port 6543), not the session pooler used in development: serverless instances come and go, and the session pooler allows only 15 connections for the whole project. Queries already run with `prepare: false`, which the transaction pooler needs.
