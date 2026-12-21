@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isNeverCached } from "@/lib/swCache";
+import { isNeverCached, isPassedStraight } from "@/lib/swCache";
 
 const same = (path: string) => isNeverCached(new URL(path, "https://triplan.example"), true);
 const cross = (href: string) => isNeverCached(new URL(href), false);
@@ -32,5 +32,34 @@ describe("isNeverCached", () => {
       cross("https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/x.jpg/320px-x.jpg"),
     ).toBe(false);
     expect(cross("https://notgoogle.com/x")).toBe(false);
+  });
+});
+
+describe("isPassedStraight", () => {
+  const nav = (path: string, mode: RequestMode = "navigate") => {
+    const url = new URL(path, "https://triplan.example");
+    // A Request's mode cannot be set to "navigate" by hand; only `mode` is read.
+    return isPassedStraight({ mode } as Request, url, true);
+  };
+
+  it("hands content pages straight from the network, uncached", () => {
+    expect(nav("/rides")).toBe(true);
+    expect(nav("/rides/bengaluru-to-kalasa-via-sakleshpur")).toBe(true);
+    expect(nav("/place/manjarabad-fort")).toBe(true);
+    expect(nav("/bucket-list")).toBe(true);
+  });
+
+  it("keeps the planner and the trips list cached for offline use", () => {
+    expect(nav("/")).toBe(false);
+    expect(nav("/?from=a&to=b")).toBe(false);
+    expect(nav("/trips")).toBe(false);
+  });
+
+  it("is only for page loads on our own site", () => {
+    expect(nav("/rides", "cors")).toBe(false);
+    expect(nav("/api/trips")).toBe(false);
+    expect(
+      isPassedStraight({ mode: "navigate" } as Request, new URL("https://example.org/x"), false),
+    ).toBe(false);
   });
 });
