@@ -3,13 +3,16 @@ import { PageLang } from "@/server/PageLang";
 import { DRAFT_LANGS, parseLang } from "@/lib/langs";
 
 /**
- * The static content pages' copies in each language (G12). src/middleware.ts serves them at the
- * pages' own addresses when the `lang` cookie asks; each is built on its first visit and then
- * cached like the English page. Every page here is a thin copy of the English one: the page's
- * body lives next to the English page.
+ * The content pages' copies in each language (G12). src/middleware.ts serves them at the pages'
+ * own addresses when the `lang` cookie asks. Every page here is a thin copy of the English one:
+ * the page's body lives next to the English page.
+ *
+ * Every language is built ahead for the pages without a slug: behind the middleware's rewrite, a
+ * copy left to its first visit rendered on every request under `next start` (it matches the
+ * original address). Place and ride copies (one per slug) are still built on their first visit.
  */
 export function generateStaticParams() {
-  return [];
+  return [...DRAFT_LANGS].map((lang) => ({ lang }));
 }
 
 export default async function LangLayout({
