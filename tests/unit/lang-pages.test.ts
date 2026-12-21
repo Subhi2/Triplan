@@ -23,6 +23,16 @@ describe("static pages in the rider's language (G12)", () => {
     expect(res.headers.get("x-middleware-rewrite")).toBe("https://example.test/lang/kn/about?x=1");
   });
 
+  it("serves place and ride pages' copies at their own addresses", () => {
+    expect(visit("/place/manjarabad-fort", "ta").headers.get("x-middleware-rewrite")).toBe(
+      "https://example.test/lang/ta/place/manjarabad-fort",
+    );
+    expect(visit("/rides/pollachi-to-valparai", "ml").headers.get("x-middleware-rewrite")).toBe(
+      "https://example.test/lang/ml/rides/pollachi-to-valparai",
+    );
+    expect(config.matcher).toEqual(expect.arrayContaining(["/place/:slug", "/rides/:slug"]));
+  });
+
   it("leaves English, a missing cookie and unknown languages alone", () => {
     for (const lang of [undefined, "en", "fr"])
       expect(visit("/rides", lang).headers.get("x-middleware-rewrite")).toBeNull();
@@ -43,7 +53,7 @@ describe("static pages in the rider's language (G12)", () => {
   it("matches only the static pages and the copies", () => {
     expect(config.matcher).toContain("/about");
     expect(config.matcher).toContain("/");
-    expect(config.matcher.some((m) => m.startsWith("/place") || m.startsWith("/api"))).toBe(false);
+    expect(config.matcher.some((m) => m.startsWith("/api") || m.startsWith("/nearby"))).toBe(false);
   });
 
   it("names every copy for revalidation", () => {

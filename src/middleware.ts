@@ -14,7 +14,9 @@ import { guessViewport, parseViewportHint, VIEWPORT_COOKIE, viewportSegment } fr
  * type, as src/server/viewportHint.ts does for pages built per request. `/` with a query (a trip,
  * a saved pack) still renders per request.
  *
- * Pages that render per request (place, ride, club pages…) read the cookie themselves.
+ * Place and ride pages have a copy per language too (src/app/lang/[lang]/place/[slug],
+ * …/rides/[slug]), built on its first visit. Pages that render per request (club and group ride
+ * pages…) read the cookie themselves.
  */
 export function middleware(request: NextRequest) {
   const url = request.nextUrl.clone();
@@ -50,6 +52,8 @@ export const config = {
     "/about",
     "/terms",
     "/rides",
+    "/rides/:slug",
+    "/place/:slug",
     "/bucket-list",
     "/contribute",
     "/trips",
