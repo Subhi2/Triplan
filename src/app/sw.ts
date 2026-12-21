@@ -1,7 +1,7 @@
 import { defaultCache } from "@serwist/next/worker";
 import type { PrecacheEntry, SerwistGlobalConfig } from "serwist";
 import { NetworkFirst, NetworkOnly, Serwist } from "serwist";
-import { isNeverCached } from "../lib/swCache";
+import { isNeverCached, isPassedStraight } from "../lib/swCache";
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -24,6 +24,11 @@ const serwist = new Serwist({
   runtimeCaching: [
     {
       matcher: ({ url, sameOrigin }) => isNeverCached(url, sameOrigin),
+      handler: new NetworkOnly(),
+    },
+    // Every other page straight from the network, uncached (src/lib/swCache.ts).
+    {
+      matcher: ({ request, url, sameOrigin }) => isPassedStraight(request, url, sameOrigin),
       handler: new NetworkOnly(),
     },
     // The planner, whatever trip its address holds: with no signal, the last planner page seen
