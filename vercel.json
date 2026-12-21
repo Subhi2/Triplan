@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["bom1"],
-  "crons": [{ "path": "/api/health", "schedule": "30 3 * * *" }]
+  "crons": [{ "path": "/api/health", "schedule": "30 3 * * *" }],
+  "git": { "deploymentEnabled": { "dev": false } }
 }
