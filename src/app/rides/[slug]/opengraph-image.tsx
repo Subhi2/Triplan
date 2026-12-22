@@ -10,6 +10,15 @@ export const alt = `A famous ride on ${SITE_NAME}`;
 export const size = CARD_SIZE;
 export const contentType = "image/png";
 
+// Like the ride page: rides change only when seeded again.
+export const revalidate = 86400;
+
+/** None drawn ahead: each ride's card is drawn on its first request, then stored like its page.
+ * Without this the card was drawn again for every link preview. */
+export function generateStaticParams() {
+  return [];
+}
+
 /** A ride page's share card: the route's shape, distance, time, hairpins and climb. */
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
