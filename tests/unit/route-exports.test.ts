@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 // `next build` rejects a route file that exports anything but handlers and route config, which
 // `next dev` and `tsc` let through (a Vercel deploy failed on an exported constant).
 const ALLOWED =
-  /^export (async )?function (GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b|^export const (maxDuration|dynamic|revalidate|runtime|preferredRegion|fetchCache|dynamicParams)\b/;
+  /^export (async )?function (GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b|^export const (maxDuration|dynamic|revalidate|runtime|preferredRegion|fetchCache|dynamicParams)\b|^export function generateStaticParams\b/;
 
 function routeFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {

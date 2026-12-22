@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { Planner } from "@/components/trip/Planner";
 import { ViewportHintProvider } from "@/components/ui/ViewportHint";
 import type { Lang } from "@/lib/i18n";
-import { stripGalleries } from "@/lib/rides";
+import { stripPreviews } from "@/lib/rides";
 import type { ViewportHint } from "@/lib/viewport";
 import { aiEnabled } from "@/server/providers/llm";
 import { powKey } from "@/server/services/proofOfWork";
@@ -37,7 +37,7 @@ export async function HomePlanner({ lang, hint }: { lang: Lang; hint: ViewportHi
         <Suspense>
           <Planner
             famousRides={rides}
-            famousRidePhotos={stripGalleries(rides, galleries)}
+            famousRidePhotos={stripPreviews(rides, galleries)}
             aiEnabled={aiEnabled()}
             postsOpen={powKey() !== null}
           />

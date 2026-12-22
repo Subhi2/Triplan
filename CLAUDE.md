@@ -63,6 +63,7 @@ pnpm tiles:extract              # our own PMTiles file of India for offline pack
 pnpm rides:lookup -- "<name>"   # coordinates for a ride's stops (our towns, then Nominatim)
 pnpm db:export-snapshot         # rewrite data/snapshot from the live database (read only)
 pnpm screenshots -- --base=<url>  # README screenshots into docs/media
+pnpm check:pages -- --base=<url>  # key pages' weight and caching against a production build (CI runs it)
 pnpm job:discover     # run hidden-places discovery once (phase 6)
 ```
 

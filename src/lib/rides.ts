@@ -157,20 +157,62 @@ export function rideArea(region: string): RideArea | null {
 export const FAMOUS_STRIP_COUNT = 8;
 
 /**
- * The galleries of the rides "Try a famous ride" shows, and no others: the planner page sent
- * all of them (689 photos for 102 rides, 380 KB of its 570 KB) for the 8 cards it draws.
+ * What a ride card in a list starts with: the first photo of the ride's gallery and how many the
+ * gallery holds. The rest load when the rider turns to them (useRideGallery, from
+ * /api/rides/[slug]/photos). Sending every gallery made Famous rides 1.2 MB (689 photos, each as
+ * an <img> and again as data) and the planner 573 KB.
  */
-export function stripGalleries(
-  rides: Pick<RideSummary, "slug">[],
+export interface GalleryPreview {
+  first: RidePhoto;
+  count: number;
+}
+
+/** A photo as a card shows it: the small picture and its credit, without the large version. */
+export function cardPhoto(photo: RidePhoto): RidePhoto {
+  return {
+    thumbUrl: photo.thumbUrl,
+    placeName: photo.placeName,
+    author: photo.author,
+    license: photo.license,
+    source: photo.source,
+    ...(photo.pageUrl && { pageUrl: photo.pageUrl }),
+  };
+}
+
+/** Each ride's preview, for the rides given (all of them by default). */
+export function galleryPreviews(
   galleries: Record<string, RidePhoto[]>,
-): Record<string, RidePhoto[]> {
-  const out: Record<string, RidePhoto[]> = {};
-  for (const r of rides.slice(0, FAMOUS_STRIP_COUNT)) {
-    const photos = galleries[r.slug];
-    if (photos) out[r.slug] = photos;
+  rides?: Pick<RideSummary, "slug">[],
+): Record<string, GalleryPreview> {
+  const out: Record<string, GalleryPreview> = {};
+  for (const slug of rides ? rides.map((r) => r.slug) : Object.keys(galleries)) {
+    const photos = galleries[slug];
+    if (photos?.[0]) out[slug] = { first: cardPhoto(photos[0]), count: photos.length };
   }
   return out;
 }
+
+/** The previews of the rides "Try a famous ride" shows, and no others. */
+export function stripPreviews(
+  rides: Pick<RideSummary, "slug">[],
+  galleries: Record<string, RidePhoto[]>,
+): Record<string, GalleryPreview> {
+  return galleryPreviews(galleries, rides.slice(0, FAMOUS_STRIP_COUNT));
+}
+
+/** /api/rides/[slug]/photos's answer, checked before the carousel shows it. */
+export const cardPhotosSchema = z.object({
+  photos: z.array(
+    z.object({
+      thumbUrl: z.string().url(),
+      placeName: z.string(),
+      author: z.string().nullable(),
+      license: z.string(),
+      source: z.string(),
+      pageUrl: z.string().url().optional(),
+    }),
+  ),
+});
 
 /** The planner link that opens a ride with the same stops. */
 export function ridePlannerUrl(ride: Pick<Ride, "stops" | "vehicle">): string {

@@ -21,8 +21,15 @@ async function join(page: Page, name: string, query = "") {
   await page.goto(`/ride/${ROOM}${query}`);
   // Wait for the page to run (a person waits for it too), then type over any saved nickname.
   await page.locator("form[data-ready]").waitFor();
-  await page.getByRole("textbox", { name: "Your name in the group" }).fill(name);
+  // Tabs of one browser share the nickname saved by the first to join; type until the box holds
+  // this rider's name (a remount on a busy dev server once put the saved one back).
+  const box = page.getByRole("textbox", { name: "Your name in the group" });
+  await expect(async () => {
+    await box.fill(name);
+    await expect(box).toHaveValue(name, { timeout: 1_000 });
+  }).toPass();
   await page.getByRole("button", { name: "Join" }).click();
+  await expect(page.getByRole("list", { name: "Riders" })).toContainText(`${name} (you)`);
 }
 
 const riders = (page: Page) => page.getByRole("list", { name: "Riders" });

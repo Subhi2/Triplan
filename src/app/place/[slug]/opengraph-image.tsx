@@ -12,6 +12,12 @@ export const contentType = "image/png";
 export const revalidate = 3600;
 
 /** The card a place's link shows: its photo (when we have one), category, area and best time. */
+/** None drawn ahead: each place's card is drawn on its first request, then stored like its page.
+ * Without this the card was drawn again for every link preview. */
+export function generateStaticParams() {
+  return [];
+}
+
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const place = PLACE_SLUG_PATTERN.test(slug) ? await getPlaceDetail(slug) : null;

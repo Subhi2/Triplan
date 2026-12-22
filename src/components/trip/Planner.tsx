@@ -47,7 +47,7 @@ import {
 } from "@/lib/places";
 import { defaultDeparture, fromDateTimeLocal } from "@/lib/rideCheck";
 import type { SafetyKind } from "@/lib/safety";
-import { ridePlannerUrl, type RidePhoto, type RideSummary } from "@/lib/rides";
+import { ridePlannerUrl, type GalleryPreview, type RideSummary } from "@/lib/rides";
 import { SITE_NAME, tripHeadline } from "@/lib/site";
 import { planSunsetStops } from "@/lib/sunset";
 import { trackEvent } from "@/lib/track";
@@ -130,7 +130,7 @@ interface Props {
   /** Rides offered as "Try a famous ride" while there is no trip. */
   famousRides?: RideSummary[];
   /** A credited photo per ride slug, where we have one. */
-  famousRidePhotos?: Record<string, RidePhoto[]>;
+  famousRidePhotos?: Record<string, GalleryPreview>;
   /** Whether "plan in plain words" is switched on (the AI key is set). */
   aiEnabled?: boolean;
   /** Riders can post road reports (ALTCHA_HMAC_KEY is set on the server). */
@@ -1385,7 +1385,7 @@ export function Planner({
           <>
             {aiEnabled && <PlainWordsBox near={mapBias.center} />}
             <FeatureShelf vehicle={vehicle} onRideOpened={openRide} />
-            <FamousRidesStrip rides={famousRides} photos={famousRidePhotos} />
+            <FamousRidesStrip rides={famousRides} previews={famousRidePhotos} />
             <p className="flex gap-3 text-xs text-stone-600 dark:text-stone-400">
               <Link
                 href="/about"

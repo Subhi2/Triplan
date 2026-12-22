@@ -11,13 +11,19 @@ import { card, chip, chipOff, chipOn, muted, secondaryButton } from "@/component
 import { useT } from "@/components/i18n/LangProvider";
 import { badgesFor } from "@/lib/badges";
 import type { MessageKey } from "@/lib/i18n";
-import { rideArea, RIDE_AREAS, type RideArea, type RidePhoto, type RideSummary } from "@/lib/rides";
+import {
+  rideArea,
+  RIDE_AREAS,
+  type GalleryPreview,
+  type RideArea,
+  type RideSummary,
+} from "@/lib/rides";
 import { CountUp } from "@/components/motion/CountUp";
 import { rideInList, type RideListKey } from "@/lib/rideLists";
 import { badgeWords, rideAreaWords } from "@/lib/rideWords";
 import { fillParts } from "@/components/i18n/fillParts";
 import { RideListChips } from "./RideListChips";
-import { RideCarousel } from "./RideCarousel";
+import { RideGalleryCarousel } from "./RideGalleryCarousel";
 
 /** The map opens on India (the same box the planner starts with). */
 const INDIA_FRAME: MapFrame = { key: "india", points: [...INDIA_BOUNDS] };
@@ -33,25 +39,25 @@ const SHOWS: { key: Show; label: MessageKey }[] = [
 /** Every famous ride with the rider's own Done / Want-to-ride marks and how far they have got. */
 export function BucketList({
   rides,
-  photos = {},
+  photoPreviews = {},
 }: {
   rides: RideSummary[];
-  /** The same credited photo per ride as the famous rides page. */
-  photos?: Record<string, RidePhoto[]>;
+  /** The same first photo and gallery size per ride as the famous rides page. */
+  photoPreviews?: Record<string, GalleryPreview>;
 }) {
   return (
     <RiderProvider>
-      <BucketListBody rides={rides} photos={photos} />
+      <BucketListBody rides={rides} photoPreviews={photoPreviews} />
     </RiderProvider>
   );
 }
 
 function BucketListBody({
   rides,
-  photos,
+  photoPreviews,
 }: {
   rides: RideSummary[];
-  photos: Record<string, RidePhoto[]>;
+  photoPreviews: Record<string, GalleryPreview>;
 }) {
   const t = useT();
   const { me, marks, loading, save, remove } = useRideMarks();
@@ -259,7 +265,13 @@ function BucketListBody({
             const status = marks[r.slug]?.status;
             return (
               <li key={r.slug} className={`${card} flex min-w-0 flex-col gap-2 p-3`}>
-                <RideCarousel photos={photos[r.slug] ?? []} line={r.line} size="card" linkCredit />
+                <RideGalleryCarousel
+                  slug={r.slug}
+                  preview={photoPreviews[r.slug]}
+                  line={r.line}
+                  size="card"
+                  linkCredit
+                />
                 <Link href={`/rides/${r.slug}`} className="flex min-h-11 items-center">
                   <span className="font-display text-base leading-tight font-bold hover:underline">
                     {status === "done" && <span aria-hidden>✓ </span>}

@@ -2,7 +2,8 @@
 # - check: lint, typecheck and unit tests.
 # - build: a Supabase Postgres (the Supabase CLI's own image, so the auth schema, roles and
 #   PostGIS match production) loaded from data/snapshot, then `next build` against it (About,
-#   the rides pages and the sitemap prerender from the database), then Lighthouse on four pages.
+#   the rides pages and the sitemap prerender from the database), then the key pages' weight and
+#   caching (pnpm check:pages) and Lighthouse on four pages.
 # Integration and end-to-end tests still run locally (pnpm test:integration, pnpm test:e2e).
 name: CI
 
@@ -74,6 +75,13 @@ jobs:
             grep -iE "error|failed|cannot|not found" build.log | grep -v "^\s*$" | head -12               | sed 's/^/::error title=next build::/'
             exit 1
           }
+      # Key pages' weight and whether a CDN may store them (scripts/page-budgets.ts), on a port of
+      # its own so Lighthouse can start its server on 3000.
+      - name: Page weight and caching
+        run: |
+          pnpm start -p 3001 > start.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3001/about && break; sleep 1; done
+          pnpm check:pages -- --base=http://localhost:3001
       - name: Lighthouse
         run: pnpm dlx @lhci/cli@0.14.0 autorun --config=lighthouserc.json
       - uses: actions/upload-artifact@v4

@@ -8,7 +8,10 @@ import {
   rideArea,
   ridePlannerUrl,
   ridesFileSchema,
-  stripGalleries,
+  galleryPreviews,
+  stripPreviews,
+  cardPhoto,
+  cardPhotosSchema,
   type RidePhoto,
   type RideSource,
 } from "@/lib/rides";
@@ -115,7 +118,7 @@ describe("rideArea", () => {
   });
 });
 
-describe("stripGalleries", () => {
+describe("gallery previews", () => {
   const photo = (slug: string): RidePhoto => ({
     thumbUrl: `https://upload.wikimedia.org/${slug}-330.jpg`,
     url: `https://upload.wikimedia.org/${slug}.jpg`,
@@ -126,17 +129,24 @@ describe("stripGalleries", () => {
     source: "wikimedia",
   });
 
-  it("keeps only the galleries of the rides the strip shows", () => {
-    const rides = Array.from({ length: 12 }, (_, i) => ({ slug: `ride-${i}` }));
-    const galleries = Object.fromEntries(rides.map((r) => [r.slug, [photo(r.slug), photo("x")]]));
-    const out = stripGalleries(rides, galleries);
-    expect(Object.keys(out)).toEqual(rides.slice(0, FAMOUS_STRIP_COUNT).map((r) => r.slug));
-    expect(out["ride-0"]).toHaveLength(2);
+  it("keeps each gallery's first photo, without its large version, and its size", () => {
+    const out = galleryPreviews({ a: [photo("a1"), photo("a2"), photo("a3")], b: [] });
+    expect(Object.keys(out)).toEqual(["a"]);
+    expect(out.a!.count).toBe(3);
+    expect(out.a!.first.thumbUrl).toBe(photo("a1").thumbUrl);
+    expect(out.a!.first).not.toHaveProperty("url");
   });
 
-  it("skips rides with no photos", () => {
-    expect(stripGalleries([{ slug: "a" }, { slug: "b" }], { b: [photo("b")] })).toEqual({
-      b: [photo("b")],
-    });
+  it("previews only the rides the strip shows", () => {
+    const rides = Array.from({ length: 12 }, (_, i) => ({ slug: `ride-${i}` }));
+    const galleries = Object.fromEntries(rides.map((r) => [r.slug, [photo(r.slug), photo("x")]]));
+    const out = stripPreviews(rides, galleries);
+    expect(Object.keys(out)).toEqual(rides.slice(0, FAMOUS_STRIP_COUNT).map((r) => r.slug));
+    expect(out["ride-0"]!.count).toBe(2);
+  });
+
+  it("accepts the photos route's answer and refuses a malformed one", () => {
+    expect(cardPhotosSchema.parse({ photos: [cardPhoto(photo("a"))] }).photos).toHaveLength(1);
+    expect(() => cardPhotosSchema.parse({ photos: [{ thumbUrl: "not a url" }] })).toThrow();
   });
 });
