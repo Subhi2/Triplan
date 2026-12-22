@@ -6,11 +6,17 @@ import { CountUp } from "@/components/motion/CountUp";
 import { CrownList } from "@/components/motion/CrownList";
 import { useLang, useT } from "@/components/i18n/LangProvider";
 import { MONTH_SHORT } from "@/lib/months";
-import { RIDE_AREAS, rideArea, type RideArea, type RidePhoto, type RideSummary } from "@/lib/rides";
+import {
+  RIDE_AREAS,
+  rideArea,
+  type GalleryPreview,
+  type RideArea,
+  type RideSummary,
+} from "@/lib/rides";
 import { rideInList, type RideListKey } from "@/lib/rideLists";
 import { monthShortWords, rideAreaWords } from "@/lib/rideWords";
 import { RideListChips } from "./RideListChips";
-import { RideCarousel } from "./RideCarousel";
+import { RideGalleryCarousel } from "./RideGalleryCarousel";
 import { chipOff, chipOn } from "@/components/ui/chips";
 
 // The same chips as the place filters.
@@ -20,11 +26,11 @@ const chip =
 /** The famous rides with filters: where in India, and good in which month. */
 export function RideBrowser({
   rides,
-  photos = {},
+  previews = {},
 }: {
   rides: RideSummary[];
-  /** A photo per ride slug, where one of our own exists near its road. */
-  photos?: Record<string, RidePhoto[]>;
+  /** Each ride's first photo and gallery size, where we have photos of our own near its road. */
+  previews?: Record<string, GalleryPreview>;
 }) {
   const t = useT();
   const lang = useLang();
@@ -119,7 +125,12 @@ export function RideBrowser({
                 data-ride-card
                 className="crown crown-glow group flex h-full flex-col gap-3 rounded-2xl border border-stone-200 bg-(--surface) p-4 hover:border-stone-400 dark:border-stone-700"
               >
-                <RideCarousel photos={photos[r.slug] ?? []} line={r.line} size="card" />
+                <RideGalleryCarousel
+                  slug={r.slug}
+                  preview={previews[r.slug]}
+                  line={r.line}
+                  size="card"
+                />
                 <span className="flex min-w-0 flex-col gap-1">
                   <span className="font-display text-lg leading-tight font-bold group-hover:underline">
                     {r.title}

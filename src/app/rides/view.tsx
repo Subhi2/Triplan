@@ -5,6 +5,7 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteNav } from "@/components/site/SiteNav";
 import { translate, type Lang } from "@/lib/i18n";
 import { SITE_NAME } from "@/lib/site";
+import { galleryPreviews } from "@/lib/rides";
 import { listRides, rideGalleries } from "@/server/services/rideService";
 
 // The page's body, shared by the English page and its copies in each language
@@ -51,7 +52,7 @@ export async function RidesView({ lang }: { lang: Lang }) {
       {rides.length === 0 ? (
         <p className="text-stone-600 dark:text-stone-400">{translate(lang, "rides.none")}</p>
       ) : (
-        <RideBrowser rides={rides} photos={photos} />
+        <RideBrowser rides={rides} previews={galleryPreviews(photos)} />
       )}
       <SiteFooter lang={lang} />
     </main>

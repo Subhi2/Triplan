@@ -4,7 +4,7 @@
  *
  * Why: in December 2026 the planner grew to 573 KB (every famous ride's photo gallery) and was
  * built on every visit, so crawlers used up Vercel's monthly transfer and the site was paused.
- * Nothing measured either. The limits leave room above the sizes of 2026-12-21; raise one only
+ * Nothing measured either. The limits leave room above the sizes of 2026-12-22; raise one only
  * with a reason in the commit.
  */
 
@@ -25,15 +25,16 @@ const TRIP =
   "/?from=Bengaluru@77.5946,12.9716&via=Sakleshpur@75.785,12.943&to=Kalasa@75.356,13.234&v=bike&c=5";
 
 export const PAGE_BUDGETS: PageBudget[] = [
-  // 207 KB in English, 365 KB in Hindi (the language's words ride along).
-  { name: "planner", path: "/", maxKb: 260, cached: true },
-  { name: "planner in Hindi", path: "/", cookie: "lang=hi", maxKb: 450, cached: true },
-  { name: "trip link", path: TRIP, maxKb: 260, cached: false },
+  // 160 KB in English, 314 KB in Hindi (the language's words ride along).
+  { name: "planner", path: "/", maxKb: 220, cached: true },
+  { name: "planner in Hindi", path: "/", cookie: "lang=hi", maxKb: 400, cached: true },
+  { name: "trip link", path: TRIP, maxKb: 220, cached: false },
   // 66 KB and 130 KB.
   { name: "place page", path: "/place/manjarabad-fort", maxKb: 120, cached: true },
   { name: "ride page", path: "/rides/pollachi-to-valparai", maxKb: 200, cached: true },
-  // 1.2 MB: every ride's gallery; to be cut.
-  { name: "famous rides", path: "/rides", maxKb: 1500, cached: true },
+  // 646 KB (1.2 MB with every gallery): mostly the 102 cards' markup, which compresses well.
+  { name: "famous rides", path: "/rides", maxKb: 800, cached: true },
+  { name: "bucket list", path: "/bucket-list", maxKb: 800, cached: true },
   // 46 KB; 220 KB in Kannada.
   { name: "about", path: "/about", maxKb: 80, cached: true },
   { name: "about in Kannada", path: "/about", cookie: "lang=kn", maxKb: 300, cached: true },

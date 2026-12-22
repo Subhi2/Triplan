@@ -4,8 +4,13 @@ import Link from "next/link";
 import { useT } from "@/components/i18n/LangProvider";
 import { CountUp } from "@/components/motion/CountUp";
 import { CrownList } from "@/components/motion/CrownList";
-import { FAMOUS_STRIP_COUNT, ridePlannerUrl, type RidePhoto, type RideSummary } from "@/lib/rides";
-import { RideCarousel } from "./RideCarousel";
+import {
+  FAMOUS_STRIP_COUNT,
+  ridePlannerUrl,
+  type GalleryPreview,
+  type RideSummary,
+} from "@/lib/rides";
+import { RideGalleryCarousel } from "./RideGalleryCarousel";
 
 /**
  * "Try a famous ride" on the empty planner: rides that open in the planner with one tap, so a
@@ -13,11 +18,11 @@ import { RideCarousel } from "./RideCarousel";
  */
 export function FamousRidesStrip({
   rides,
-  photos = {},
+  previews = {},
 }: {
   rides: RideSummary[];
-  /** A credited photo per ride slug, where one of our own exists near its road. */
-  photos?: Record<string, RidePhoto[]>;
+  /** Each shown ride's first photo and gallery size, where we have photos of our own. */
+  previews?: Record<string, GalleryPreview>;
 }) {
   const t = useT();
   if (rides.length === 0) return null;
@@ -47,8 +52,9 @@ export function FamousRidesStrip({
               data-ride={r.slug}
               className="crown crown-glow flex h-full flex-col gap-1.5 rounded-xl border border-stone-200 bg-(--surface) p-2 hover:border-stone-400 dark:border-stone-700"
             >
-              <RideCarousel
-                photos={photos[r.slug] ?? []}
+              <RideGalleryCarousel
+                slug={r.slug}
+                preview={previews[r.slug]}
                 line={r.line}
                 size="compact"
                 swipe={false}
