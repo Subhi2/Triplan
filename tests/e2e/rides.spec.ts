@@ -16,6 +16,8 @@ test("the gallery lists the famous rides with their numbers", async ({ page }) =
 test("the gallery filters rides by part of India and by month", async ({ page }) => {
   await page.goto("/rides");
   const cards = page.getByRole("list", { name: "Famous rides" }).getByRole("link");
+  // Count once the list has drawn (on a busy dev server it once counted 0).
+  await expect(cards.first()).toBeVisible();
   const all = await cards.count();
   await page.getByRole("button", { name: "North and Himalaya" }).click();
   await expect(page.getByRole("link", { name: /Pollachi to Valparai/ })).toHaveCount(0);
